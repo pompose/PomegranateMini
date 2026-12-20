@@ -1,0 +1,19 @@
+<view class="quotaGrid">
+  <view wx:for="{{pane===current&&!loading?credits:previewCredits}}" wx:key="index" class="quotaCell" style="width:{{barSpace+capWidth>=880?20:barSpace+capWidth>=708?25:barSpace+capWidth>=536?33.333:barSpace+capWidth>=364?50:100}}%">
+    <view class="surface quotaCard">
+      <text class="labelLarge">{{item.name}}</text>
+      <view class="row quotaNumbers">
+        <text class="quotaValue {{item.valid&&item.selected-item.limit>0?'danger':''}}" style="{{item.valid&&item.selected-item.limit>0?'':'color:'+primaryText}}">{{item.selected}}</text>
+        <text class="labelMedium muted quotaLabel">已选学分</text>
+      </view>
+      <view wx:if="{{item.valid}}" class="trackLine quotaLine">
+        <view class="trackFill quotaFill" style="width:{{item.progress}}%;background:{{primaryText}}"/>
+        <view class="quotaEnd" style="background:{{primaryText}}"/>
+      </view>
+      <view class="row quotaFoot">
+        <text class="grow bodySmall muted">上限 {{item.limit}}</text>
+        <text wx:if="{{item.valid}}" class="labelMedium {{item.selected-item.limit>0?'danger':''}}" style="{{item.selected-item.limit>0?'':'color:'+primaryText}}">{{item.selected-item.limit>0?'超出 '+item.balance:item.selected-item.limit===0?'已达上限':'余 '+item.balance}}</text>
+      </view>
+    </view>
+  </view>
+</view>

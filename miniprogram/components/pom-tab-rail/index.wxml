@@ -1,0 +1,7 @@
+<scroll-view wx:if="{{strip}}" show-scrollbar="{{false}}" enhanced bounces="{{false}}" scroll-x="{{strip.scroll}}" type="list" class="tabViewport" style="width:{{strip.width}}px" scroll-with-animation="{{!tracking||snapMs>0}}" scroll-left="{{tracking?scroll:(strip.slots[current].scroll||0)}}">
+  <view class="tabRail" style="width:{{strip.content}}px;padding-left:{{strip.scroll?16:0}}px">
+    <slot/>
+    <view wx:if="{{strip.slots[current]}}" class="tabInk {{tracking&&!snapMs?'following':''}}" style="background:{{color}};transition-duration:{{snapMs||(tracking?16:250)}}ms;transform:translateX({{tracking?x:strip.slots[current].offset}}px) scaleX({{tracking?zoom:strip.slots[current].scale}})"/>
+  </view>
+</scroll-view>
+<view wx:else class="tabInk pair {{tracking&&!snapMs?'following':''}}" style="background:{{color}};transition-duration:{{snapMs||(tracking?16:250)}}ms;transform:translateX({{tracking?x:offset}}px) scaleX({{tracking?zoom:scale}})"/>

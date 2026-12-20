@@ -1,0 +1,4 @@
+<view class="{{disc&&simulator?'pullDisc':''}} {{tracking?'pullTracking':''}}" style="{{disc&&simulator?'background:'+container+';transform:translateY('+((tracking&&dragOffset>=0?dragOffset:offset)-48)+'px)':''}}">
+<image wx:if="{{simulator}}" src="{{svg}}" style="width:{{size}}px;height:{{size}}px" aria-label="正在加载"/>
+<canvas wx:else type="2d" id="shape" style="width:{{size}}px;height:{{disc?160:size}}px" aria-label="正在加载"/>
+</view>

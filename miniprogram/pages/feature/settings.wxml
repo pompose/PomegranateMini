@@ -1,0 +1,51 @@
+<import src="../../header.wxml"/>
+<view wx:if="{{title==='设置'}}" class="pad settingsList">
+  <view mark:local="projectInk" class="surface settingsCard projectInk appSummary" bindtap="openProject" bindlongpress="copyValue" data-value="{{projectUrl}}" aria-label="打开小石榴 GitHub 仓库，长按复制链接" hover-class="pressed">
+    <view class="row">
+      <image class="summaryLogo" src="/assets/logo.png"/>
+      <text class="grow appName" style="color:{{accent}}">{{labels['小石榴']||'小石榴'}}</text>
+      <text class="bodyMedium" style="color:{{colors.tertiary}}">{{versionLabel}}</text>
+    </view>
+    <text class="summaryLink muted">{{projectUrl}}</text>
+    <text class="summaryAuthor muted">{{labels['由 Chanwing Chow 开发']||'由 Chanwing Chow 开发'}}</text>
+    <template wx:if="{{wave.local==='projectInk'}}" is="localRipple" data="{{wave}}"/>
+  </view>
+  <view class="surface settingsCard">
+    <text class="labelLarge appearanceLabel" style="color:{{primaryText}}">{{labels['主题模式']||'主题模式'}}</text>
+    <view class="row appearanceModes">
+      <view wx:for="{{themes}}" wx:key="index" mark:local="themeInk{{index}}" class="grow center themeButton themeInk{{index}} {{theme===index?'selectedChip':''}}" bindtap="theme" data-i="{{index}}" hover-class="modePressed" style="{{theme===index?'background:'+primaryText+';color:'+onPrimary:''}}">
+        <view wx:if="{{barSpace+capWidth>=(language===2?264:240)}}" class="smaller"><pom-icon name="{{item[1]}}" tint="{{theme===index?colors.onPrimary:colors.onSurfaceVariant}}"/></view><text class="labelLarge">{{labels[item[0]]||item[0]}}</text>
+        <template wx:if="{{wave.local==='themeInk'+index}}" is="localRipple" data="{{wave,inkColor:theme===index?onPrimary:colors.onSurface}}"/>
+      </view>
+    </view>
+  </view>
+  <view mark:local="languageInk" class="row surface settingsCard languageInk" data-badge="{{'setting19'}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="settingsMenu" data-name="语言">
+    <view class="iconBox center"><view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(0%4)}}%;top:{{badgeId==='setting19'?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[0%3]}}"/></view></view><view class="icon foreground"><pom-icon name="Language" tint="{{badgeInks[0%3]}}"/></view></view>
+    <text class="grow settingTitle">{{labels['语言']||'语言'}}</text>
+    <view class="row" id="languageAnchor">
+      <text class="muted languageText">{{languages[language]}}</text>
+      <view class="center languageDrop"><view class="languageTriangle"/></view>
+    </view>
+    <template wx:if="{{wave.local==='languageInk'}}" is="localRipple" data="{{wave}}"/>
+  </view>
+  <view mark:local="weekInk" class="row surface settingsCard weekInk" data-badge="{{'setting23'}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="openWeek" data-name="周次">
+    <view class="iconBox center"><view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(2%4)}}%;top:{{badgeId==='setting23'?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[2%3]}}"/></view></view><view class="icon foreground"><pom-icon name="CalendarMonthPink" tint="{{badgeInks[2%3]}}"/></view></view>
+    <text class="grow settingTitle">{{labels['周次']||'周次'}}</text><text class="labelLarge" style="color:{{accent}}">{{manualWeek?'':(labels['自动']||'自动')+' · '}}{{currentWeekLabel}}</text>
+    <template wx:if="{{wave.local==='weekInk'}}" is="localRipple" data="{{wave}}"/>
+  </view>
+  <view mark:local="connectionInk" class="row surface settingsCard connectionInk" data-badge="{{'setting27'}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="settingsMenu" data-name="连接方式">
+    <view class="iconBox center"><view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(3%4)}}%;top:{{badgeId==='setting27'?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[3%3]}}"/></view></view><view class="icon foreground"><pom-icon name="Language" tint="{{badgeInks[3%3]}}"/></view></view>
+    <text class="grow settingTitle">{{labels['连接方式']||'连接方式'}}</text><text class="labelLarge" style="color:{{accent}}">{{labels[connections[connection]]||connections[connection]}}</text>
+    <template wx:if="{{wave.local==='connectionInk'}}" is="localRipple" data="{{wave}}"/>
+  </view>
+  <view mark:local="renameInk" class="row surface settingsCard renameInk" data-badge="{{'setting31'}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="go" data-name="名称替换">
+    <view class="iconBox center"><view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(4%4)}}%;top:{{badgeId==='setting31'?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[4%3]}}"/></view></view><view class="icon foreground"><pom-icon name="Domain" tint="{{badgeInks[4%3]}}"/></view></view>
+    <text class="grow settingTitle">{{labels['名称替换']||'名称替换'}}</text><view class="icon"><pom-icon name="ChevronRight" tint="{{colors.onSurfaceVariant}}"/></view>
+    <template wx:if="{{wave.local==='renameInk'}}" is="localRipple" data="{{wave}}"/>
+  </view>
+  <view mark:local="demoInk" class="row surface settingsCard demoInk" data-badge="{{'setting39'}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="toggle" data-k="demo">
+    <view class="iconBox center"><view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(1%4)}}%;top:{{badgeId==='setting39'?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[1%3]}}"/></view></view><view class="icon foreground"><pom-icon name="Science" tint="{{badgeInks[1%3]}}"/></view></view>
+    <text class="grow settingTitle">{{labels['演示模式']||'演示模式'}}</text><view class="track {{demo?'checked':''}}" style="{{demo?'background:'+accent:''}}"><view class="thumb"/></view>
+    <template wx:if="{{wave.local==='demoInk'}}" is="localRipple" data="{{wave}}"/>
+  </view>
+</view>

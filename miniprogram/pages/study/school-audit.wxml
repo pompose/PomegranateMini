@@ -1,0 +1,31 @@
+<view wx:if="{{sheet==='更多操作'}}" class="scrim schoolDropdown" bindtap="back">
+ <view class="surface schoolPopup" style="top:{{top}}px;right:{{capWidth}}px">
+  <view wx:for="{{schoolActions}}" wx:key="icon" class="row schoolOption" mark:ink="schoolOption:0" data-label="{{item.label}}" catchtap="schoolAction"><image class="barIcon" src="/assets/{{dark?'night/':''}}{{item.icon}}.svg"/>{{item.label}}</view>
+ </view>
+</view>
+<view wx:elif="{{sheet==='切换学期'}}" class="scrim" bindtap="back">
+ <view class="panel" catchtap="noop" bindtouchstart="sheetStart" bindtouchmove="sheetMove" bindtouchend="sheetEnd" bindtouchcancel="sheetCancel" style="padding-bottom:{{bottom+12}}px;{{sheetStyle}}">
+  <view class="grabber"/><view class="heading panelHeader">切换学期</view>
+  <scroll-view id="sheetList8" mark:sheetlist="sheetList8" bindscroll="sheetScroll" scroll-y="{{!sheetDragging}}" type="list" enhanced bounces="{{false}}" show-scrollbar="{{false}}" style="height:{{terms.length*48}}px;max-height:50vh">
+   <view wx:for="{{terms}}" wx:key="*this" class="row schoolOption {{term===item?'selectedChip':''}}" data-i="{{index}}" bindtap="schoolTerm"><text class="grow">{{item}}</text><image wx:if="{{term===item}}" class="icon" src="/assets/{{dark?'night/':''}}Check.svg"/></view>
+  </scroll-view>
+  <view class="center plainAction" style="color:{{primaryText}}" data-label="管理本地课表" bindtap="schoolAction">管理本地课表</view>
+ </view>
+</view>
+<view wx:else class="scrim" bindtap="back">
+ <view class="panel" catchtap="noop" bindtouchstart="sheetStart" bindtouchmove="sheetMove" bindtouchend="sheetEnd" bindtouchcancel="sheetCancel" style="padding-bottom:{{bottom+12}}px;{{sheetStyle}}">
+  <view class="grabber"/><view class="heading panelHeader">{{sheet}}</view>
+  <view wx:if="{{sheet==='批量移除'}}" class="bodyMedium muted">仅移出本机课表，不影响教务选课。</view>
+  <scroll-view id="sheetList18" mark:sheetlist="sheetList18" bindscroll="sheetScroll" scroll-y="{{!sheetDragging}}" type="list" enhanced bounces="{{false}}" show-scrollbar="{{false}}" style="height:{{reviewRows.length*112}}px;max-height:48vh">
+   <view wx:for="{{reviewRows}}" wx:key="index" class="row reviewItem" bindtap="checkReview" data-i="{{index}}">
+    <image class="barIcon" src="/assets/{{dark?'night/':''}}{{item.checked?'CheckBoxRounded':'CheckBoxOutlineBlankRounded'}}.svg"/>
+    <view class="grow"><view class="heading">{{item.title}}</view><view class="bodySmall muted">{{item.detail}}</view><view class="bodySmall muted">{{item.more}}</view></view>
+   </view>
+  </scroll-view>
+  <view class="row panelButtons">
+   <text class="plainAction grow" bindtap="checkReviewAll">{{reviewAll?'取消全选':'全选'}}</text>
+   <text class="plainAction" bindtap="back">取消</text>
+   <view class="center pillAction" style="background:{{sheet==='批量移除'?'#ba1a1a':primaryText}};color:{{sheet==='批量移除'?'#fff':onPrimary}}" bindtap="confirmReview">{{sheet==='选择课次'?'确定':sheet==='批量移除'?'移除':'蹭课'}} ({{reviewCount}})</view>
+  </view>
+ </view>
+</view>

@@ -1,0 +1,7 @@
+{
+  "renderer": "webview",
+  "navigationStyle": "default",
+  "navigationBarTitleText": "原文",
+  "navigationBarBackgroundColor": "#fbf9ff",
+  "navigationBarTextStyle": "black"
+}

@@ -1,0 +1,186 @@
+<import src="../../header.wxml"/>
+<view wx:if="{{languageMenu}}" class="menuOverlay" catchtap="dismissLanguage">
+  <scroll-view type="list" scroll-y enhanced bounces="{{false}}" show-scrollbar="{{false}}" catchtap="noop"
+    class="anchoredMenu languageMenu" style="transform-origin:100% {{languageMenu.above?'100%':'0%'}};left:{{languageMenu.left}}px;top:{{languageMenu.top}}px;height:{{languageMenu.height}}px">
+    <view style="height:8px"/>
+    <view wx:for="{{languages}}" wx:key="*this" mark:ink="languageItem:0" class="row languageItem" catchtap="selectSetting" data-i="{{index}}" aria-role="menuitem" aria-checked="{{index===language}}">
+      <text class="grow languageText">{{item}}</text>
+      <image wx:if="{{index===language}}" class="icon" src="/assets/{{dark?'night/':''}}Check.svg"/>
+    </view>
+    <view style="height:8px"/>
+  </scroll-view>
+</view>
+<view wx:if="{{otpForm}}" class="scrim" bindtap="back">
+  <view class="panel" catchtap="noop" bindtouchstart="sheetStart" bindtouchmove="sheetMove" bindtouchend="sheetEnd" bindtouchcancel="sheetCancel" style="padding-bottom:{{bottom+12}}px;{{sheetStyle}}">
+    <view class="grabber"/>
+    <view class="panelHeader"><view class="heading">{{otpIndex>=0?'编辑 OTP 账户':'添加 OTP 账户'}}</view><view wx:if="{{otpIndex<0}}" class="bodyMedium muted">扫码或导入链接，也可以手动填写。</view></view>
+    <scroll-view id="sheetList14" mark:sheetlist="sheetList14" bindscroll="sheetScroll" show-scrollbar="{{false}}" type="list" scroll-y="{{!sheetDragging}}" style="height:{{(advanced?468:368)+(otpSubmitted?48:0)}}px;max-height:55vh" enhanced bounces="{{false}}">
+     <view class="row" style="margin-bottom:10px">
+      <view mark:ink="otpImport:24" class="center otpImport grow" bindtap="scanOtp">扫码</view>
+      <view mark:ink="otpImport:24" class="center otpImport grow" style="margin-left:8px" bindtap="importOtp">粘贴链接</view>
+     </view>
+     <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="f17" class="fieldBox {{focusedInput==='f17'?'fieldActive':''}}" placeholder="服务名称" value="{{otpIssuer}}" data-k="issuer" bindinput="otpField"/>
+     <view wx:if="{{otpSubmitted&&!otpIssuer}}" class="otpHint danger">此项不能为空</view>
+     <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="f16" class="fieldBox {{focusedInput==='f16'?'fieldActive':''}}" placeholder="账户名称" value="{{otpLabel}}" data-k="label" bindinput="otpField"/>
+     <view wx:if="{{otpSubmitted&&!otpLabel}}" class="otpHint danger">此项不能为空</view>
+     <view class="row fieldBox {{focusedInput==='more0overlays'?'fieldActive':''}}">
+      <input mark:control="true" class="grow" data-focus="more0overlays" bindfocus="focusField" bindblur="blurField" placeholder="{{otpImported?'已填入密钥，输入可替换':'Base32 密钥'}}" password="{{!otpVisible}}" value="{{otpSecret}}" data-k="secret" bindinput="otpField" maxlength="-1"/>
+      <image class="icon hit" bindtap="revealOtp" aria-label="{{otpVisible?'隐藏密钥':'显示密钥'}}" src="/assets/{{dark?'night/':''}}{{otpVisible?'VisibilityOff':'Visibility'}}.svg"/>
+     </view>
+     <view class="otpHint {{otpSecretError?'danger':'muted'}}">{{otpSecretError?'密钥不是合法的 Base32':otpIndex>=0?'密钥留空表示不修改':'填写服务提供的 Base32 密钥'}}</view>
+     <view mark:ink="otpAdvanced:16" class="row otpAdvanced" bindtap="advanced">
+      <view class="grow"><view class="heading">高级选项</view><view class="bodyMedium muted">{{otpDigits}} 位 · {{otpPeriod}} 秒</view></view>
+      <image class="icon otpArrow" style="transform:rotate({{advanced?180:0}}deg)" src="/assets/{{dark?'night/':''}}ExpandMore.svg"/>
+     </view>
+     <view wx:if="{{advanced}}" class="{{barSpace+capWidth>=308?'row':''}}" style="margin-top:12px;align-items:flex-start">
+      <view class="{{barSpace+capWidth>=308?'grow':''}}"><view class="bodyMedium muted">位数</view>
+       <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="f15" class="fieldBox {{focusedInput==='f15'?'fieldActive':''}}" type="number" value="{{otpDigits}}" data-k="digits" bindinput="otpField"/>
+       <view wx:if="{{otpSubmitted&&(otpDigits<6||otpDigits>8)}}" class="otpHint danger">位数须为 6 至 8</view>
+      </view>
+      <view class="{{barSpace+capWidth>=308?'grow':''}}" style="margin-left:{{barSpace+capWidth>=308?12:0}}px"><view class="bodyMedium muted">周期（秒）</view>
+       <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="f14" class="fieldBox {{focusedInput==='f14'?'fieldActive':''}}" type="number" value="{{otpPeriod}}" data-k="period" bindinput="otpField"/>
+       <view wx:if="{{otpSubmitted&&(otpPeriod<1||otpPeriod>9007199254740991)}}" class="otpHint danger">周期须为正整数</view>
+      </view>
+     </view>
+    </scroll-view>
+    <view mark:ink="pillAction:99" bindtap="generate" class="center pillAction otpSave" style="background:{{accent}}">保存</view>
+  </view>
+</view>
+<view wx:if="{{sheet||details}}" class="scrim" bindtap="back">
+  <view class="panel" catchtap="noop" bindtouchstart="sheetStart" bindtouchmove="sheetMove" bindtouchend="sheetEnd" bindtouchcancel="sheetCancel" style="padding-bottom:{{bottom+12}}px;{{sheetStyle}}">
+    <view class="grabber"/><view class="row panelHeader"><view class="grow heading">{{labels[sheet]||sheet||details.title}}</view><image class="icon hit" src="/assets/{{dark?'night/':''}}Close.svg" bindtap="back" wx:if="{{title!=='设置'}}"/></view>
+    <block wx:if="{{title==='校园地图'}}">
+     <scroll-view id="sheetList32" mark:sheetlist="sheetList32" bindscroll="sheetScroll" show-scrollbar="{{false}}" enhanced bounces="{{false}}" wx:if="{{directoryRows.length}}" type="list" scroll-y="{{!sheetDragging}}" style="height:{{directoryRows.length>6?52:directoryRows.length*8}}vh">
+      <view mark:ink="mapChoice:0" wx:for="{{directoryRows}}" wx:key="index" class="mapChoice" bindtap="directoryPick" data-i="{{index}}"><view class="heading">{{item.title}}</view><text class="bodyMedium muted">{{item.detail}}</text></view>
+     </scroll-view>
+     <block wx:elif="{{selectedPlace}}">
+       <view class="bodyMedium muted">{{campuses[campus]}} · {{selectedPlace.detail}}</view>
+       <view class="spaced" wx:if="{{selectedPlace.roomQuery}}">教室 {{selectedPlace.roomQuery}}</view>
+       <view wx:if="{{selectedPlace.hint}}" class="spaced bodySmall">{{selectedPlace.hint}}</view>
+       <view mark:ink="cta:99" class="cta" bindtap="copyValue" data-value="{{selectedPlace.url}}" style="background:{{accent}}">{{selectedPlace.hint?'复制附近位置链接':'复制位置链接'}}</view>
+     </block>
+     <text wx:else>没有找到该地点，可尝试楼名或切换校区</text>
+    </block>
+    <scroll-view id="sheetList43" mark:sheetlist="sheetList43" bindscroll="sheetScroll" wx:elif="{{sheet==='切换学期'}}" type="list" scroll-y="{{!sheetDragging}}" enhanced bounces="{{false}}" show-scrollbar="{{false}}" style="height:52vh">
+      <view wx:for="{{exemptionTerms}}" wx:key="term" class="row semesterChoice {{term===item.term?'selectedChip':''}}" bindtap="exemptionTerm" data-i="{{index}}" mark:ink="semesterChoice:12">
+        <text class="grow bodyLarge">{{item.term}}</text>
+        <text wx:if="{{item.current}}" class="labelMedium">当前学期</text>
+        <image wx:if="{{term===item.term}}" class="icon" src="/assets/{{dark?'night/':''}}Check.svg"/>
+        <view wx:if="{{item.cached}}" class="center catalogAction" catchtap="deleteExemptionCache" data-i="{{index}}" aria-label="删除本机免听申请缓存"><image src="/assets/{{dark?'night/':''}}DeleteOutline.svg"/></view>
+      </view>
+    </scroll-view>
+    <block wx:elif="{{sheet==='连接方式'}}">
+      <view mark:local="connectionChoice{{index}}" class="row prefChoice connectionChoice{{index}}" wx:for="{{connections}}" wx:key="*this" bindtap="selectSetting" data-i="{{index}}">
+        <view class="center prefRadio" style="border-color:{{connection===index?primaryText:'#908f99'}}"><view wx:if="{{connection===index}}" class="prefDot" style="background:{{primaryText}}"/></view>
+        <view class="grow">
+          <view class="bodyLarge">{{labels[item]||item}}</view>
+          <view class="bodyMedium muted">{{connectionNotes[language][index]}}</view>
+        </view>
+        <template wx:if="{{wave.local==='connectionChoice'+index}}" is="localRipple" data="{{wave}}"/>
+      </view>
+      <view wx:if="{{connection!==1}}" class="row">
+        <text class="grow bodyMedium muted">{{vpnAccount?'已连接 · '+vpnAccount:'WebVPN 未连接'}}</text>
+        <text wx:if="{{vpnAccount}}" class="plainAction" bindtap="disconnectNetwork">断开</text>
+        <text class="plainAction" bindtap="go" data-name="WebVPN" style="color:{{primaryText}}">{{vpnAccount?'切换账号':'登录 WebVPN'}}</text>
+      </view>
+    </block>
+    <block wx:elif="{{sheet==='选择 OTP 账户'}}">
+      <scroll-view id="otpList" mark:sheetlist="otpList" bindscroll="sheetScroll" show-scrollbar="{{false}}" type="list" scroll-y="{{!sheetDragging}}" style="height:{{otpNames.length*52}}px;max-height:50vh" enhanced bounces="{{false}}">
+        <view wx:for="{{otpNames}}" wx:key="index" class="row roomChoice" data-i="{{index}}" bindtap="choosePortalCode">{{item}}</view>
+      </scroll-view>
+    </block>
+    <block wx:elif="{{sheet==='账户操作'}}">
+      <view mark:ink="plainAction:8" class="plainAction" bindtap="editOtp" data-i="{{menuIndex}}">编辑账户</view>
+      <view mark:ink="plainAction:8" class="plainAction danger" bindtap="deleteOtp" data-i="{{menuIndex}}">删除账户</view>
+    </block>
+    <block wx:elif="{{sheet==='选择宿舍'&&!demo}}">
+      <view class="wrap">
+        <view wx:for="{{['校区','楼栋','房间']}}" wx:key="*this" class="chip {{index===roomStep?'selectedChip':''}}" data-level="{{index}}" bindtap="changeRoom">{{dorm[index]||item}}</view>
+      </view>
+      <view wx:if="{{error}}" class="error">{{error}}</view>
+      <view wx:if="{{loading}}" class="center"><pom-loading color="{{primaryText}}"/></view>
+      <scroll-view wx:elif="{{roomItems.length}}" id="rooms" mark:sheetlist="rooms" bindscroll="sheetScroll" show-scrollbar="{{false}}" type="list" scroll-y="{{!sheetDragging}}" style="height:{{roomItems.length*56}}px;max-height:50vh" enhanced bounces="{{false}}">
+        <view wx:for="{{roomItems}}" wx:key="id" class="row surface roomChoice {{item.id===roomSelected?'dormSelected':''}}" data-id="{{item.id}}" bindtap="changeRoom" aria-role="radio" aria-checked="{{item.id===roomSelected}}">
+          <view class="center dormRadio" style="color:{{item.id===roomSelected?primaryText:'var(--onSurfaceVariant)'}}"><view wx:if="{{item.id===roomSelected}}"></view></view>{{item.name}}
+        </view>
+      </scroll-view>
+      <view wx:else class="bodyMedium muted">没有可选项目</view>
+    </block>
+    <block wx:elif="{{sheet==='选择宿舍'}}">
+     <view class="row"><view mark:ink="chip:8" class="row chip {{dormCampus===item?'selectedChip':''}}" wx:for="{{campuses}}" wx:key="*this" data-name="{{item}}" bindtap="dormTab">{{item}}</view></view>
+     <view mark:ink="dormBuilding:16" class="row surface dormBuilding" wx:if="{{building}}" bindtap="dormBuilding">
+      <view class="grow"><view class="bodySmall muted">楼栋</view><view class="bodyLarge">{{building}}</view></view>
+      <image class="icon" src="/assets/{{dark?'night/':''}}ChevronRight.svg"/>
+     </view>
+     <view class="dormLevel labelLarge">{{building?'房间':'楼栋'}}</view>
+     <view mark:ink="roomChoice:16" class="row surface roomChoice {{dorm[building?2:1]===item?'dormSelected':''}}" wx:for="{{choices}}" wx:key="*this" bindtap="dormChoice" data-name="{{item}}" aria-role="radio" aria-checked="{{dorm[building?2:1]===item}}">
+      <view class="center dormRadio" style="color:{{dorm[building?2:1]===item?primaryText:'var(--onSurfaceVariant)'}}"><view wx:if="{{dorm[building?2:1]===item}}"></view></view>
+      <text class="bodyLarge">{{item}}</text>
+     </view>
+     <view wx:if="{{!choices.length}}" class="bodyMedium muted">没有可选项目</view>
+    </block>
+    <block wx:elif="{{sheet==='添加课程'||sheet==='编辑课程'}}">
+      <scroll-view id="sheetList72" mark:sheetlist="sheetList72" bindscroll="sheetScroll" show-scrollbar="{{false}}" type="list" scroll-y="{{!sheetDragging}}" style="height:372px;max-height:58vh" enhanced bounces="{{false}}">
+        <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f13'}}" class="fieldBox {{focusedInput==='f13'?'fieldActive':''}}" placeholder="课程名称" data-k="course" value="{{lesson.course}}" bindinput="editLessonField"/>
+        <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f12'}}" class="fieldBox {{focusedInput==='f12'?'fieldActive':''}}" placeholder="教师" data-k="teacher" value="{{lesson.teacher}}" bindinput="editLessonField"/>
+        <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f11'}}" class="fieldBox {{focusedInput==='f11'?'fieldActive':''}}" placeholder="教室" data-k="room" value="{{lesson.room}}" bindinput="editLessonField"/>
+        <view class="row">
+         <picker class="grow" range="{{courseDays}}" value="{{lesson.day}}" data-k="day" bindchange="editLessonField"><view class="center fieldBox labelLarge">{{courseDays[lesson.day]}}</view></picker>
+         <picker class="grow" range="{{periods}}" value="{{lesson.from}}" data-k="from" bindchange="editLessonField"><view class="center fieldBox labelLarge">{{periods[lesson.from]}}</view></picker>
+         <text class="bodySmall"> 至 </text>
+         <picker class="grow" range="{{periods}}" value="{{lesson.to}}" data-k="to" bindchange="editLessonField"><view class="center fieldBox labelLarge">{{periods[lesson.to]}}</view></picker>
+        </view>
+        <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f10'}}" class="fieldBox {{focusedInput==='f10'?'fieldActive':''}}" placeholder="周次" data-k="weeks" value="{{lesson.weeks}}" bindinput="editLessonField"/>
+        <view class="muted bodySmall">可填写多个周次范围，例如 1-8周,10-16周(单)</view>
+      </scroll-view>
+      <view class="row panelButtons"><text wx:if="{{editIndex>=0}}" class="danger plainAction" bindtap="removeCourse">删除</text><view class="grow"/><text class="plainAction" bindtap="back">取消</text><view mark:ink="pillAction:99" class="center pillAction" style="background:{{accent}}" bindtap="save">保存</view></view>
+    </block>
+    <scroll-view id="sheetList87" mark:sheetlist="sheetList87" bindscroll="sheetScroll" show-scrollbar="{{false}}" wx:elif="{{sheet==='考试提醒'}}" type="list" scroll-y="{{!sheetDragging}}" style="height:50vh" enhanced bounces="{{false}}"><text class="reading muted" user-select>{{cetNote}}</text></scroll-view>
+    <block wx:elif="{{sheet==='设置当前周次'}}">
+      <view class="row weekControls">
+        <view class="center tonalStep" aria-label="上一周" aria-disabled="{{draftWeek===0}}" style="background:var(--secondaryContainer);opacity:{{draftWeek===0?0.38:1}}" bindtap="adjust" data-n="-1"><image class="icon" src="/assets/{{dark?'night/':''}}Remove.svg"/></view>
+        <text class="weekDraft" style="color:{{primaryText}}">{{draftWeekLabel}}</text>
+        <view class="center tonalStep" aria-label="下一周" aria-disabled="{{draftWeek===20}}" style="background:var(--secondaryContainer);opacity:{{draftWeek===20?0.38:1}}" bindtap="adjust" data-n="1"><image class="icon" src="/assets/{{dark?'night/':''}}Add.svg"/></view>
+      </view>
+      <slider mark:control="true" value="{{draftWeek}}" min="0" max="20" step="1" aria-label="周次" activeColor="{{primaryText}}" block-color="{{primaryText}}" block-size="22" style="margin:20px 0 0" bindchanging="slide" bindchange="slide"/>
+      <view class="row weekControls labelMedium"><text>{{labels['0 周']||'0 周'}}</text><text>{{labels['20 周']||'20 周'}}</text></view>
+      <view class="bodyMedium muted" style="margin-top:20px">{{labels['默认根据本学期开学日期计算。手动设置只在本学期生效，之后每周一自动递增。']||'默认根据本学期开学日期计算。手动设置只在本学期生效，之后每周一自动递增。'}}</view>
+      <view mark:ink="cta:99" class="cta" style="background:{{primaryText}};margin-top:20px" bindtap="applyWeek">{{labels['应用']||'应用'}}</view>
+      <view mark:ink="plainAction:8" wx:if="{{manualWeek}}" class="center plainAction" bindtap="applyWeek" data-reset="{{true}}" style="color:{{primaryText}};margin-top:8px">{{labels['恢复自动计算']||'恢复自动计算'}}</view>
+    </block>
+    <block wx:elif="{{title==='常用网站'}}">
+      <text class="reading" user-select>{{siteUrl}}</text>
+      <view class="bodyMedium muted metadata">复制链接后，可在浏览器中打开。</view>
+      <view mark:ink="cta:99" class="cta" bindtap="copySite" data-id="{{siteId}}" data-value="{{siteUrl}}" style="background:{{accent}}">复制链接</view>
+      <view mark:ink="plainAction:8" wx:if="{{sitePage}}" class="center plainAction" bindtap="enterSite" style="color:{{primaryText}}">进入小程序的{{sitePage}}</view>
+    </block>
+    <scroll-view id="sheetList106" mark:sheetlist="sheetList106" bindscroll="sheetScroll" show-scrollbar="{{false}}" wx:elif="{{sheet==='内置规则'}}" type="list" scroll-y="{{!sheetDragging}}" style="height:52vh" enhanced bounces="{{false}}">
+      <view wx:for="{{aliases}}" wx:key="index" class="row surface settingsCard"><text class="grow bodyMedium">{{item[0]}}</text><text class="labelLarge" style="color:{{primaryText}}">{{item[1]}}</text></view>
+    </scroll-view>
+    <block wx:elif="{{sheet==='添加替换规则'||sheet==='编辑替换规则'}}">
+      <view class="labelLarge">原文字</view>
+      <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f9'}}" class="fieldBox {{focusedInput==='f9'?'fieldActive':''}}" value="{{ruleSource}}" maxlength="100" placeholder="{{ruleTarget?'例如：高等数学':'例如：教学楼 C'}}" data-k="source" placeholder-style="color:var(--onSurfaceVariant)" bindinput="ruleInput"/>
+      <view class="labelLarge">替换为</view>
+      <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f8'}}" class="fieldBox {{focusedInput==='f8'?'fieldActive':''}}" value="{{ruleReplacement}}" maxlength="100" placeholder="{{ruleTarget?'例如：高数':'例如：第三教学楼 C'}}" data-k="target" placeholder-style="color:var(--onSurfaceVariant)" bindinput="ruleInput" bindconfirm="saveRule"/>
+      <view class="bodyMedium" wx:if="{{ruleError}}" style="color:{{'var(--error)'}}">{{ruleError}}</view>
+      <view mark:ink="{{ruleReady?'cta:99':''}}" class="cta ruleSave {{ruleReady?'':'ruleDisabled'}}" aria-disabled="{{!ruleReady}}" bindtap="saveRule">保存</view>
+    </block>
+    <block wx:elif="{{details&&details.facts}}">
+      <view class="bodyMedium muted">{{details.term||details.department}}</view>
+      <scroll-view id="sheetList119" mark:sheetlist="sheetList119" bindscroll="sheetScroll" show-scrollbar="{{false}}" type="list" scroll-y="{{!sheetDragging}}" style="height:370px;max-height:60vh" enhanced bounces="{{false}}">
+        <view class="heading sectionLabel">课程信息</view>
+        <view class="surface settingsCard">
+          <view wx:for="{{details.facts}}" wx:key="index" class="row detailLine"><text class="detailKey bodyMedium muted">{{item[0]}}</text><text class="grow bodyMedium" user-select>{{item[1]}}</text></view>
+        </view>
+
+      </scroll-view>
+    </block>
+    <block wx:elif="{{details}}">
+      <scroll-view id="sheetList128" mark:sheetlist="sheetList128" bindscroll="sheetScroll" show-scrollbar="{{false}}" enhanced bounces="{{false}}" type="list" scroll-y="{{!sheetDragging}}" style="height:{{title==='图书馆'?'54':!details.more?'12':details.more.length>130?'44':'26'}}vh">
+        <view class="labelLarge muted">{{details.detail}}</view>
+        <view wx:if="{{details.value}}" class="heading spaced" style="color:{{primaryText}}">{{details.value}}</view>
+        <text wx:if="{{details.more}}" class="summary">{{details.more}}</text>
+      </scroll-view>
+    </block>
+  </view>
+</view>

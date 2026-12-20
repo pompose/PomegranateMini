@@ -1,0 +1,37 @@
+<view class="articleTitle">{{notice.title}}</view>
+<view class="bodyMedium muted docDate"><text wx:if="{{title==='宣讲会'&&(employer||notice.company)&&(employer||notice.company)!==notice.title}}">{{employer||notice.company}}{{articleDate?' · ':''}}</text>{{articleDate}}</view>
+<view wx:if="{{venue}}" class="docLine" bindtap="openVenue" style="{{venueLocation?'color:'+primaryText:''}}">{{venue}}</view>
+<view wx:if="{{careerDate}}" class="bodySmall muted docLine">预览缓存 · {{careerDate}}　<text bindtap="retryCareer" style="color:{{primaryText}}">重新加载</text></view>
+<view wx:if="{{loading}}" class="center"><pom-loading color="{{primaryText}}"/></view>
+<block wx:elif="{{blocks.length}}">
+  <view wx:if="{{title==='宣讲会'}}" class="docBold docLine">招聘简章</view>
+  <block wx:for="{{blocks}}" wx:for-item="part" wx:key="index">
+    <view wx:if="{{part.kind==='text'}}" class="docLine {{part.icon?'row attachmentLine':''}} {{part.heading?'docBold':''}}" style="text-align:{{part.align||'left'}}">
+      <image wx:if="{{part.icon}}" class="docAttachment" mode="aspectFit" src="{{part.icon}}" data-i="{{part.iconLink}}" bindtap="attachment"/>
+      <text class="{{part.icon?'grow':''}}"><text wx:for="{{part.runs}}" wx:key="index" class="{{item.style}} {{title==='教学通知'&&item.link>=0?'docUnderline':''}}" style="{{item.link>=0?'color:'+primaryText:''}}" data-i="{{item.link}}" bindtap="attachment">{{item.text}}</text></text>
+    </view>
+    <image wx:elif="{{part.kind==='image'}}" mode="widthFix" class="docFigure" lazy-load style="width:{{part.width?part.width+'px':'100%'}}" bindload="articleImageLoaded" data-part="{{index}}" data-url="{{pictures[part.image]}}" data-link="{{part.link}}" src="{{pictures[part.image]}}" aria-label="{{part.alt}}" data-i="{{part.image}}" bindtap="previewArticle"/>
+    <scroll-view enhanced bounces="{{false}}" wx:else scroll-x type="list" class="docTable" show-scrollbar="{{false}}">
+      <view class="docGrid" style="width:{{part.width>barSpace+capWidth-32?part.width:barSpace+capWidth-32}}px">
+        <view class="docRow" wx:for="{{part.rows}}" wx:for-item="line" wx:key="index">
+          <view class="docCell {{cell.header?'docBold':''}}" style="flex:{{cell.span}};text-align:{{cell.align||'left'}}" wx:for="{{line}}" wx:for-item="cell" wx:key="index">
+            <text><text wx:for="{{cell.runs}}" wx:key="index" class="{{item.style}} {{title==='教学通知'&&item.link>=0?'docUnderline':''}}" style="{{item.link>=0?'color:'+primaryText:''}}" data-i="{{item.link}}" bindtap="attachment">{{item.text}}</text></text>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </block>
+</block>
+<block wx:elif="{{title==='宣讲会'&&!careerError}}">
+  <view class="docBold docLine">招聘简章</view>
+  <view class="docLine">暂无详细资料</view>
+</block>
+<block wx:else>
+  <view wx:if="{{careerError}}" class="error">{{careerError}}<text bindtap="retryCareer" style="color:{{primaryText}}">　重新加载简章</text></view>
+  <view wx:if="{{careerError&&body}}" class="docBold docLine">单位信息</view>
+  <text selectable>{{body}}</text>
+  <image wx:for="{{pictures}}" wx:key="*this" mode="widthFix" class="docFigure" lazy-load src="{{item}}" data-i="{{index}}" bindtap="previewArticle"/>
+</block>
+<block wx:for="{{attachments}}" wx:key="url">
+  <view wx:if="{{!item.inline||!blocks.length}}" class="plainAction" bindtap="attachment" data-i="{{index}}" style="color:{{primaryText}}">{{title==='教学通知'&&!blocks.length&&item.label==='PDF 附件'?'打开通知 PDF':item.label||'附件'}}</view>
+</block>

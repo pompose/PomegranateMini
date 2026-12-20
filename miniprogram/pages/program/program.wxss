@@ -1,0 +1,191 @@
+.panes {
+  align-items: stretch;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.divider {
+  border-left: 1px solid var(--outlineVariant);
+}
+.paneLabel {
+  padding: 8px 16px;
+}
+.reader,
+.filters {
+  width: 100%;
+  max-width: 840px;
+  align-self: center;
+}
+.part {
+  padding: 8px 16px;
+}
+.recordTitle,
+.sectionTitle {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.recordTitle {
+  font-size: 22px;
+  margin-bottom: 4px;
+}
+.sectionTitle {
+  font-size: 16px;
+}
+.programBody {
+  display: block;
+  font-size: 16px;
+  line-height: 24px;
+}
+.docBold {
+  font-weight: 700;
+}
+.docItalic {
+  font-style: italic;
+}
+.docUnderline {
+  text-decoration: underline;
+}
+.docHighlight {
+  background: var(--tertiaryContainer);
+  color: var(--onTertiaryContainer);
+}
+.dark .docHighlight {
+  background: var(--tertiaryContainer);
+  color: var(--onTertiaryContainer);
+}
+.docRed {
+  color: var(--error);
+}
+.dark .docRed {
+  color: var(--error);
+}
+.cell {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  border-right: 1px solid var(--outlineVariant);
+  border-bottom: 1px solid var(--outlineVariant);
+  justify-content: center;
+  display: flex;
+  flex-direction: column;
+  word-break: break-all;
+  font-size: 14px;
+  line-height: 20px;
+}
+.singleLine { white-space: nowrap; word-break: normal; }
+.matrix {
+  position: relative;
+  transform-origin: 0 0;
+  border-left: 1px solid var(--outlineVariant);
+  border-top: 1px solid var(--outlineVariant);
+  box-sizing: border-box;
+}
+.fitFrame {
+  overflow: hidden;
+}
+.fitButton {
+  background: var(--secondaryContainer);
+  color: var(--onSecondaryContainer);
+  border-radius: 18px;
+  padding: 0 14px;
+  height: 36px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.dark .fitButton {
+  background: var(--secondaryContainer);
+  color: var(--onSecondaryContainer);
+}
+.tableHead,
+.fitActive {
+  background: var(--primaryContainer);
+  color: var(--onPrimaryContainer);
+}
+.dark .tableHead,
+.dark .fitActive {
+  background: var(--primaryContainer);
+  color: var(--onPrimaryContainer);
+}
+.fitRow {
+  margin: 4px 0;
+}
+.compareActions {
+  position: absolute;
+}
+.filters {
+  padding: 6px 16px 6px 8px;
+  border-bottom: 1px solid var(--outlineVariant);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.programStage {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+.filterLayer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  transition: transform 210ms cubic-bezier(.2,0,0,1);
+}
+.dark .filterLayer { background: var(--surface); }
+.filtersHidden { transform: translateY(-100%); pointer-events: none; }
+.filter {
+  border: 1px solid var(--outlineVariant);
+  border-radius: 28px;
+  padding: 5px 12px;
+  box-sizing: border-box;
+  height: 48px;
+  margin: 2px 0 2px 8px;
+}
+.grade {
+  width: 104px;
+  max-width: 42%;
+}
+.filterLabel {
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 16px;
+}
+.filterValue {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.arrow {
+  width: 18px;
+  height: 18px;
+}
+.query {
+  margin-left: 8px;
+  height: 40px;
+  width: 76px;
+  color: var(--onPrimary);
+  border-radius: 24px;
+}
+.choice {
+  min-height: 48px;
+  padding: 0 16px;
+}
+
+.listState {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 24px;
+  text-align: center;
+  line-height: 24px;
+}
+
+.editingState { text-align: center; padding: 24px; line-height: 24px; }
+
+.docSubtitle { text-align: center; margin: 14px 0; }
+.sectionTitle { margin-bottom: 12px; }

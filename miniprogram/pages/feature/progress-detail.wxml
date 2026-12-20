@@ -1,0 +1,50 @@
+<import src="../../header.wxml"/>
+<import src="achievement.wxml"/>
+<scroll-view id="progressReader" class="grow progressReader" type="custom" scroll-y enhanced bounces="{{false}}" show-scrollbar="{{false}}" scroll-top="{{progressY}}" scroll-with-animation bindscroll="progressScroll">
+  <list-view>
+    <view class="progressSummary" id="progressSummary">
+      <view class="progressTitle">{{progress.title}}</view>
+      <view class="row wrap creditSummary">
+        <text class="heading">{{progress.progress.earned===null?'—':progress.progress.earned}} / {{progress.progress.required===null?'—':progress.progress.required}} 学分</text>
+        <template is="achievementStatus" data="{{result:progress.progress,colors}}"/>
+      </view>
+      <view class="bodyMedium muted">{{progress.progress.courses.length}} 门课程{{remaining?' · 还需 '+remaining+' 学分':''}}</view>
+    </view>
+  </list-view>
+  <sticky-header>
+    <view class="progressFilters">
+      <view class="row searchBox {{focusedInput==='progressQuery'?'fieldActive':''}}" style="{{focusedInput==='progressQuery'?'border-color:'+primaryText:''}}">
+        <view class="center catalogAction"><image src="/assets/{{dark?'night/':''}}Search.svg"/></view>
+        <input class="grow" data-focus="progressQuery" bindfocus="focusField" bindblur="blurField" bindinput="courseSearch" value="{{courseWord}}" placeholder="搜索课程或编号" maxlength="-1" placeholder-style="color:{{colors.onSurfaceVariant}}" cursor-color="{{primaryText}}"/>
+        <view wx:if="{{courseWord}}" class="center catalogAction" aria-label="清空搜索" bindtap="clearCourseSearch" mark:ink="catalogAction:24"><image src="/assets/{{dark?'night/':''}}Close.svg"/></view>
+      </view>
+      <view class="row wrap progressOptions">
+        <view wx:for="{{statuses}}" wx:key="*this" wx:if="{{index!==3||hasUnknown}}" class="row chip progressChip optionInk{{index}} {{index===status?'selectedChip':''}}" data-k="status" data-i="{{index}}" bindtap="segment" mark:local="optionInk{{index}}">{{item}}<template wx:if="{{wave.local==='optionInk'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
+      </view>
+    </view>
+  </sticky-header>
+  <list-view>
+    <view wx:if="{{!courses.length}}" class="center progressEmpty">没有符合条件的课程</view>
+    <view wx:for="{{courses}}" wx:key="index" class="surface progressCourse progressInk{{item.index}}" mark:local="progressInk{{item.index}}" bindtap="expandCourse" data-i="{{item.index}}" aria-expanded="{{expandedId===item.index}}">
+      <view class="row">
+        <text class="heading grow">{{item.name}}</text>
+        <view class="progressChevron {{expandedId===item.index?'openChevron':''}}" aria-label="{{expandedId===item.index?'收起课程信息':'展开课程信息'}}"><pom-icon name="ExpandMore" tint="{{colors.onSurfaceVariant}}"/></view>
+      </view>
+      <view class="row wrap progressMeta">
+        <text class="bodySmall muted">{{item.id}}{{item.id&&item.attribute?' · ':''}}{{item.attribute}}</text>
+        <text class="labelLarge muted" style="{{item.status===2?'color:'+primaryText:''}}">{{item.earned===null?'—':item.earned}} / {{item.credits===null?'—':item.credits}} 学分</text>
+      </view>
+      <view class="courseReveal" style="height:{{expandedId===item.index?courseHeights[item.index]||0:0}}px;opacity:{{expandedId===item.index?1:0}}" aria-hidden="{{expandedId!==item.index}}">
+        <view wx:if="{{expandedId===item.index||courseHeights[item.index]}}" id="fields{{item.index}}" class="progressFields">
+          <view class="courseRule"/>
+          <view wx:for="{{['课程编号','完成情况','建议修读学期','免修信息']}}" wx:for-item="label" wx:for-index="n" wx:key="*this" class="row courseField">
+            <text user-select class="muted bodySmall">{{label}}</text>
+            <text user-select class="bodyMedium">{{(n===0?item.id:n===1?(item.status===3?'学分待确认':statuses[item.status]):n===2?item.suggested:item.exemption)||'未提供'}}</text>
+          </view>
+        </view>
+      </view>
+      <template wx:if="{{wave.local==='progressInk'+item.index}}" is="localRipple" data="{{wave}}"/>
+    </view>
+    <view style="height:{{16+bottom}}px" aria-hidden="true"/>
+  </list-view>
+</scroll-view>

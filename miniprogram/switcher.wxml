@@ -1,0 +1,6 @@
+<import src="./header.wxml"/>
+<pom-tab-rail id="pagerRail" color="{{primaryText}}" strip="{{strip}}" current="{{current}}">
+    <view mark:local="tabInkHost{{index}}" wx:for="{{tabs}}" wx:key="*this" class="center tabTarget tabInkHost{{index}}" style="width:{{strip.slots[index].size}}px" bindtap="pagerTap" data-handler="tab" data-i="{{index}}">
+      <text class="tabLabel labelLarge" style="color:{{(tabPreview>=0?tabPreview===index:current===index)?primaryText:('var(--onSurfaceVariant)')}}">{{item}}</text>
+    <template wx:if="{{wave.local==='tabInkHost'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
+</pom-tab-rail>

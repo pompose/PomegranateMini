@@ -1,0 +1,363 @@
+<import src="../../header.wxml"/>
+<template name="featureLane">
+  <view style="width:100%;height:100%" data-scroll-id="refresh{{lane}}" bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel" data-refresh="{{lane===current&&(pulling||(!panDrag&&pullReady&&!loading&&!needsLogin&&!details&&!sheet&&!prompt))}}">
+  <scroll-view show-scrollbar="{{false}}" type="list" scroll-y="{{!pullMoving}}" style="height:100%" data-lane="{{lane}}" data-current="{{current}}" bindscroll="laneScroll" scroll-with-animation scroll-top="{{laneY[lane]||0}}" bindscrolltolower="laneMore"
+     id="refresh{{lane}}" enhanced bounces="{{false}}">
+   <block wx:if="{{lane===current}}">
+    <view wx:if="{{error}}" class="error">{{error}}<text wx:if="{{needsLogin}}" bindtap="go" data-name="登录">　登录</text><text wx:elif="{{title!=='登录'}}" bindtap="retryList" style="color:{{primaryText}}">　重试</text></view>
+   </block>
+<view wx:if="{{title==='四六级'}}" class="cetContent" style="width:{{cetGrid.width}}px;margin-left:{{cetGrid.inset}}px">
+ <view wx:if="{{lane===1}}" class="center cetDocument">
+  <text class="heading">{{cetName||'原始通知'}}</text>
+  <view class="center pillAction" mark:ink="pillAction:99" bindtap="openCet" style="background:{{primaryText}};color:{{colors.onPrimary}}">打开通知原文 PDF</view>
+ </view>
+ <view wx:elif="{{loading&&!cetExam.length}}" class="empty"><pom-loading color="{{primaryText}}"/></view>
+ <block wx:elif="{{cetExam.length}}">
+  <view class="heading cetName">{{cetName}}</view>
+  <view class="row cetGrid">
+   <view wx:for="{{cetExam}}" wx:key="title" class="cetCell" style="width:{{cetGrid.cell}}px;margin-right:{{(index+1)%cetGrid.columns?12:0}}px">
+    <view class="row surface cetCard">
+     <view class="iconBox center">
+      <view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*index}}%;top:0"><pom-icon name="press" tint="{{badgeColors[index%3]}}"/></view></view>
+      <view wx:if="{{index<2}}" class="foreground"><pom-icon name="Edit" tint="{{badgeInks[index%3]}}"/></view>
+      <view wx:else class="foreground center" style="color:{{badgeInks[index%3]}}"><view class="cetMic"/><view class="cetArc"/><view class="cetStem"/></view>
+     </view>
+     <view class="grow">
+      <view class="heading">{{item.languages||item.title}}</view>
+      <view wx:if="{{item.languages&&item.languages!==item.title}}" class="bodyMedium muted cetLine">{{item.title}}</view>
+      <view class="reading muted cetLine">{{item.detail}}</view>
+     </view>
+    </view>
+   </view>
+  </view>
+ </block>
+</view>
+   <template wx:elif="{{!recordMode||lane-current<=1&&current-lane<=1}}" is="laneBody"
+     data="{{title,wave,dark,primaryText,accent,colors,badgeColors,badgeInks,barSpace,capWidth,word,demo,cardUser,dorm:demo||lane===current?dorm:[],compact,badgeFrame,badgeId,contactGrid,contacts,builtin,aliases,rules,selection,ruleSelecting,fee:lane,fieldIndex:lane,list:lane===current?list:(lists[lane]||[]),loading:lane===current?loading:(!lists[lane]&&(title==='宣讲会'||title==='毕业审核'||title==='学业进度')),error:lane===current?error:'',hasMore}}"/>
+   <template is="listInset" data="{{bottom}}"/>
+  </scroll-view>
+  </view>
+  <view wx:if="{{title!=='宿舍水电'}}" aria-hidden="{{!laneTop[lane]}}" class="center backTopTarget inPane {{lane===current&&laneTop[lane]?'topVisible':''}}" style="bottom:{{bottom+12}}px" data-lane="{{lane}}" bindtap="laneToTop" aria-label="回到顶部"><template is="backToTopIcon" data="{{colors}}"/></view>
+</template>
+<template name="laneBody"><include src="lane.wxml"/></template>
+<view mark:layer="{{prompt?'prompt':languageMenu?'languageMenu':otpForm?'otpForm':sheet?sheet:details?'details':alertExpanded?'alert':teacher?'teacher':book?'book':notice?'notice':progress?'progress':'page'}}" bindtouchstart="beginWave" bindtouchmove="moveWave" bindtouchend="endWave" bindtouchcancel="stopWave" class="root {{layerTransition}} {{dark?'dark':''}}" style="{{themeStyle}}padding-top:{{top}}px">
+  <view wx:if="{{notice||progress}}" class="row appBar compactBar" style="height:40px;top:{{barTop}}px;right:{{capWidth}}px">
+    <view mark:ink="barButton:99" class="center barButton backButton" aria-label="返回" bindtap="back" hover-class="pressed"><image class="backIcon" src="/assets/{{dark?'night/':''}}ArrowBackIosNew{{dark?'Light':'Rounded'}}.svg"/></view>
+    <text class="grow barText" style="font-size:{{barSpace<202?20:22}}px">{{title==='宣讲会'?'宣讲会详情':title}}</text>
+    <view wx:if="{{notice.url}}" mark:ink="barButton:99" class="center barButton" aria-label="打开原文，长按复制链接" catchtap="openOriginal" catchlongpress="copyValue" data-value="{{notice.url}}" hover-class="pressed"><image class="barIcon" src="/assets/{{dark?'night/':''}}OpenInBrowser.svg"/></view>
+  </view>
+  <view wx:elif="{{title==='名称替换'&&ruleSelecting}}" class="row appBar compactBar" style="height:40px;top:{{barTop}}px;right:{{capWidth}}px">
+    <view mark:ink="barButton:99" class="center barButton backButton" aria-label="返回" bindtap="back"><image class="backIcon" src="/assets/{{dark?'night/':''}}ArrowBackIosNew{{dark?'Light':'Rounded'}}.svg"/></view>
+    <text class="grow barText" style="font-size:{{barSpace<236?16:20}}px">已选 {{selection.length}} 项</text>
+    <text class="labelLarge" style="color:{{primaryText}};padding:10px 4px" bindtap="selectAllRules">{{selection.length===rules.length?'取消全选':'全选'}}</text>
+    <text class="center barButton labelLarge" style="color:{{selection.length?'var(--error)':'var(--onSurfaceVariant)'}}" aria-disabled="{{!selection.length}}" bindtap="confirmRemoveRules">删除</text>
+  </view>
+  <block wx:else><include src="../../header.wxml"/></block>
+  <view wx:if="{{title==='名称替换'}}" class="row tabs">
+    <view mark:local="tabInkHost{{index}}" wx:for="{{['教室','课程名称']}}" wx:key="*this" class="center tab tabInkHost{{index}}" data-i="{{index}}" bindtap="pagerTap" data-handler="ruleTab"><text class="tabLabel labelLarge" style="color:{{(tabPreview>=0?tabPreview===index:ruleTarget===index)?primaryText:('var(--onSurfaceVariant)')}}">{{item}}</text><template wx:if="{{wave.local==='tabInkHost'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
+    <pom-tab-rail id="pagerRail" color="{{primaryText}}" offset="{{((ruleTarget)?(barSpace+capWidth>560?280:(barSpace+capWidth)/2):0)}}" scale="{{(ruleTarget?1:0.5)}}"/>
+  </view>
+  <view wx:if="{{title==='宿舍水电'}}" class="row tabs">
+   <view mark:local="tabInkHost{{index}}" wx:for="{{['电量','自来水']}}" wx:key="*this" class="center tab tabInkHost{{index}}" bindtap="pagerTap" data-handler="selectFee" data-i="{{index}}"><text class="labelLarge tabLabel" style="color:{{(tabPreview>=0?tabPreview===index:fee===index)?primaryText:('var(--onSurfaceVariant)')}}">{{item}}</text><template wx:if="{{wave.local==='tabInkHost'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
+    <pom-tab-rail id="pagerRail" color="{{primaryText}}" offset="{{((fee)?(barSpace+capWidth>560?280:(barSpace+capWidth)/2):0)}}" scale="{{(fee?0.75:0.5)}}"/>
+  </view>
+  <view wx:if="{{title==='紧急电话'||title==='校园地图'}}" class="row tabs">
+    <view mark:local="tabInkHost{{index}}" wx:for="{{campuses}}" wx:key="*this" class="center tab tabInkHost{{index}}" data-k="campus" data-i="{{index}}" bindtap="pagerTap" data-handler="segment">
+      <text class="tabLabel labelLarge" style="color:{{(tabPreview>=0?tabPreview===index:(campus===index))?primaryText:('var(--onSurfaceVariant)')}}">{{item}}</text>
+    <template wx:if="{{wave.local==='tabInkHost'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
+    <pom-tab-rail id="pagerRail" color="{{primaryText}}" offset="{{(campus?(barSpace+capWidth>560?280:(barSpace+capWidth)/2):0)}}" scale="1"/>
+  </view>
+  <view wx:if="{{title==='四六级'}}" class="row tabs">
+   <view mark:local="tabInkHost{{index}}" wx:for="{{['考试安排','通知原文']}}" wx:key="*this" class="center tab tabInkHost{{index}}" bindtap="pagerTap" data-handler="segment" data-k="fieldIndex" data-i="{{index}}"><text class="tabLabel labelLarge" style="color:{{(tabPreview>=0?tabPreview===index:fieldIndex===index)?primaryText:('var(--onSurfaceVariant)')}}">{{item}}</text><template wx:if="{{wave.local==='tabInkHost'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
+    <pom-tab-rail id="pagerRail" color="{{primaryText}}" offset="{{((fieldIndex)?(barSpace+capWidth>560?280:(barSpace+capWidth)/2):0)}}" scale="1"/>
+  </view>
+  <view wx:if="{{title==='毕业审核'}}" class="row tabs">
+   <view mark:local="tabInkHost{{index}}" wx:for="{{['主修','辅修']}}" wx:key="*this" class="center tab tabInkHost{{index}}" bindtap="pagerTap" data-handler="segment" data-k="fieldIndex" data-i="{{index}}"><text class="tabLabel labelLarge" style="color:{{(tabPreview>=0?tabPreview===index:fieldIndex===index)?primaryText:('var(--onSurfaceVariant)')}}">{{item}}</text><template wx:if="{{wave.local==='tabInkHost'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
+    <pom-tab-rail id="pagerRail" color="{{primaryText}}" offset="{{((fieldIndex)?(barSpace+capWidth>560?280:(barSpace+capWidth)/2):0)}}" scale="0.5"/>
+  </view>
+<pom-tab-rail id="pagerRail" color="{{primaryText}}" wx:if="{{title==='执行计划'}}" strip="{{recordStrip}}" current="{{recordIndex}}">
+    <view mark:local="tabInkHost{{index}}" wx:for="{{recordLabels}}" wx:key="*this" class="center tabTarget tabInkHost{{index}}" style="width:{{recordStrip.slots[index].size}}px" bindtap="pagerTap" data-handler="selectRecord" data-i="{{index}}">
+      <text class="tabLabel labelLarge" style="color:{{(tabPreview>=0?tabPreview===index:recordIndex===index)?primaryText:('var(--onSurfaceVariant)')}}">{{item}}</text>
+    <template wx:if="{{wave.local==='tabInkHost'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
+</pom-tab-rail>
+  <view wx:if="{{title==='执行计划'&&recordLabels.length&&search}}" class="courseTabLine"/>
+  <view wx:if="{{title==='免听申请'}}" class="applicationFilters">
+    <view class="row searchBox applicationSearch {{focusedInput==='application'?'fieldActive':''}}" style="{{focusedInput==='application'?'border-color:'+primaryText:''}}">
+      <view class="center catalogAction"><image src="/assets/{{dark?'night/':''}}Search.svg"/></view>
+      <input class="grow" data-focus="application" bindfocus="focusField" bindblur="blurField" bindinput="filter" value="{{word}}" placeholder="{{placeholder}}" placeholder-style="color:{{'var(--onSurfaceVariant)'}}" cursor-color="{{primaryText}}" maxlength="-1"/>
+      <view wx:if="{{word}}" class="center catalogAction" mark:ink="catalogAction:24" bindtap="reset" aria-label="清空搜索"><image src="/assets/{{dark?'night/':''}}Close.svg"/></view>
+    </view>
+    <scroll-view scroll-x type="list" class="applicationStrip" enhanced bounces="{{false}}" show-scrollbar="{{false}}">
+      <view class="row applicationChips">
+        <view class="row chip semesterChip" mark:ink="semesterChip:8" bindtap="showExemptionTerms">{{term}}<image class="chipArrow" src="/assets/{{dark?'night/':''}}ExpandMore.svg"/></view>
+        <view wx:for="{{exemptionOptions}}" wx:key="key" aria-selected="{{exemptionStatus===item.value}}" class="center chip statusChip {{exemptionStatus===item.value?'selectedChip':''}}" mark:ink="statusChip:8" data-i="{{index}}" bindtap="filterExemptions">{{item.label}}</view>
+      </view>
+    </scroll-view>
+  </view>
+  <view wx:elif="{{title==='图书馆'&&!book}}" class="row searchBox librarySearch {{focusedInput==='catalog'?'fieldActive':''}}" style="{{focusedInput==='catalog'?'border-color:'+primaryText:''}}">
+    <input id="catalogQuery" data-focus="catalog" class="grow" value="{{word}}" maxlength="-1" placeholder="{{placeholder}}" placeholder-style="color:{{'var(--onSurfaceVariant)'}}" cursor-color="{{primaryText}}" bindfocus="focusField" bindblur="blurField" bindinput="filter" confirm-type="search" bindconfirm="search"/>
+    <view wx:if="{{word}}" class="center catalogAction" mark:ink="catalogAction:24" bindtap="reset" aria-label="清空搜索"><image src="/assets/{{dark?'night/':''}}Close.svg"/></view>
+    <view class="center catalogAction {{libraryReady?'':'catalogDisabled'}}" mark:ink="{{libraryReady?'catalogAction:24':''}}" bindtap="search" aria-label="搜索" aria-disabled="{{!libraryReady}}"><image src="/assets/{{dark?'night/':''}}Search.svg"/></view>
+  </view>
+  <view wx:elif="{{search&&!notice&&!book}}" class="row searchBox {{title==='教师信息'?'teacherSearch':title==='宣讲会'||title==='教学通知'?'publicSearch':''}} {{focusedInput==='more1feature'?'fieldActive':''}}">
+    <image class="icon" src="/assets/{{dark?'night/':''}}Search.svg"/>
+    <input wx:if="{{title==='校园地图'}}" data-focus="more1feature" bindfocus="focusMapSearch" bindblur="blurField" class="grow" value="{{word}}" placeholder="{{placeholder}}" bindinput="filter" confirm-type="search" bindconfirm="search"/>
+    <input wx:else data-focus="more1feature" bindfocus="focusField" bindblur="blurField" class="grow" value="{{word}}" placeholder="{{placeholder}}" bindinput="filter" confirm-type="search" bindconfirm="search"/>
+    <image wx:if="{{word}}" class="icon" src="/assets/{{dark?'night/':''}}Close.svg" bindtap="reset"/>
+
+  </view>
+  <scroll-view wx:if="{{title==='图书馆'&&!book}}" scroll-x type="list" class="catalogFilters" show-scrollbar="{{false}}" enhanced bounces="{{false}}">
+    <view class="row catalogChips">
+      <view mark:ink="chip:8" wx:for="{{libraryFields}}" wx:key="*this" class="center chip {{index===fieldIndex?'selectedChip':''}}" bindtap="segment" data-k="fieldIndex" data-i="{{index}}">{{item}}</view>
+    </view>
+  </scroll-view>
+  <block wx:if="{{title==='宣讲会'&&!notice}}">
+    <view class="row tabs">
+      <view mark:local="tabInkHost{{index}}" wx:for="{{['校内宣讲会','校外宣讲会']}}" wx:key="*this" class="center tab tabInkHost{{index}}" data-k="offCampus" data-i="{{index}}" bindtap="pagerTap" data-handler="segment">
+        <text class="tabLabel labelLarge" style="color:{{(tabPreview>=0?tabPreview===index:offCampus===!!index)?primaryText:('var(--onSurfaceVariant)')}}">{{item}}</text>
+      <template wx:if="{{wave.local==='tabInkHost'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
+      <pom-tab-rail id="pagerRail" color="{{primaryText}}" offset="{{offCampus?(barSpace+capWidth>560?280:(barSpace+capWidth)/2):0}}" scale="1.25"/>
+    </view>
+    <view class="courseTabLine"/>
+  </block>
+  <scroll-view enhanced bounces="{{false}}" show-scrollbar="{{false}}" scroll-x type="list" wx:if="{{!notice&&!book&&(title==='教学通知'||title==='宣讲会')}}" class="filterViewport">
+   <view class="row filterRail">
+    <view mark:ink="chip:8" wx:for="{{title==='教学通知'?noticeFilters:talkStates}}" wx:key="*this" class="row chip compactChip {{index===(title==='教学通知'?noticeFilter:fieldIndex)?'selectedChip':''}}" bindtap="segment" data-k="{{title==='教学通知'?'noticeFilter':'fieldIndex'}}" data-i="{{index}}">{{item}}</view>
+   </view>
+  </scroll-view>
+  <template wx:if="{{title==='校园地图'}}" is="toolbarShadow"/>
+  <view wx:if="{{title==='校园地图'}}" class="mapBody {{wideMap?'wideMap':''}}">
+   <view class="mapSidebar">
+    <scroll-view show-scrollbar="{{false}}" enhanced bounces="{{false}}" scroll-x type="list" class="scrollStrip">
+     <view class="row stripInner"><view class="center chip groupTag {{item===category?'selectedChip':''}}" wx:for="{{categories}}" wx:key="*this" bindtap="mapGroup" data-name="{{item}}"><view class="groupGlyph"><pom-icon name="CampusGroup{{categoryIcons[index]}}" tint="{{item===category?colors.onPrimaryContainer:colors.primary}}"/></view>{{item}}</view></view>
+    </scroll-view>
+    <scroll-view show-scrollbar="{{false}}" wx:if="{{wideMap}}" scroll-y type="list" style="height:{{scene.height-48}}px" enhanced bounces="{{false}}"><view wx:if="{{!(mapResults?mapHits.length:mapRows.length)}}" class="mapChoice">没有找到该地点，可尝试楼名或切换校区</view><view mark:ink="mapChoice:0" wx:for="{{mapResults?mapHits:mapRows}}" wx:key="index" class="mapChoice {{item.title===place?'selectedChip':''}}" bindtap="mapPick" data-i="{{index}}"><view class="heading">{{item.title}}</view><text class="bodySmall muted">{{mapResults?campuses[item.campus]+' · ':''}}{{item.detail}}</text></view></scroll-view>
+   </view>
+   <view class="mapColumn">
+    <view class="map" style="width:{{scene.width}}px;height:{{scene.height}}px" bindtouchstart="startPan" catchtouchmove="panMap">
+     <image mode="aspectFit" style="position:absolute;left:{{scene.left}}px;top:{{scene.top}}px;width:{{scene.w}}px;height:{{scene.h}}px" src="/assets/{{dark?'night/':''}}map{{campus}}.svg"/>
+     <view wx:for="{{scene.pins}}" wx:key="i" class="geoPoint center {{item.active?'geoActive':''}}" style="left:{{item.left}}px;top:{{item.top}}px" data-i="{{index}}" bindtap="pinTap" aria-label="{{item.title}}{{item.members.length>1?'等'+item.members.length+'个地点':''}}">
+       <view class="geoMarker center {{item.members.length>1?'geoCluster':''}}" style="background:{{item.color}}">
+         <view class="geoIcon geoIcon{{item.icon}}"/>
+       </view>
+       <text wx:if="{{item.members.length>1}}" class="geoCount center">{{item.members.length}}</text>
+       <text class="geoName" wx:if="{{item.label}}" style="left:{{item.labelX}}px;top:{{item.labelY}}px;width:{{item.labelW}}px">{{item.title}}</text>
+     </view>
+     <view class="compass">▲ 北</view>
+     <view class="mapFooter" bindtap="copyValue" data-value="https://www.openstreetmap.org/copyright"><view style="width:{{scene.scaleWidth}}px;border-bottom:1px solid var(--onSurface)">{{scene.scaleMeters}} m</view>© OpenStreetMap 贡献者</view>
+     <view class="zoomPanel {{scene.height<220&&scene.width>=210?'row zoomHorizontal':''}}"><view mark:ink="zoomButton:99" class="center zoomButton" bindtap="mapZoom" data-factor="1.35">＋</view><view mark:ink="zoomButton:99" class="center zoomButton" bindtap="mapZoom" data-factor="0.74074074">−</view><view mark:ink="zoomButton:99" class="center zoomButton labelMedium" bindtap="mapZoom" data-factor="0">全图</view></view>
+     <scroll-view show-scrollbar="{{false}}" wx:if="{{mapResults&&!wideMap}}" class="mapResults" catchtouchmove="noop" type="list" scroll-y style="height:{{scene.height}}px" enhanced bounces="{{false}}">
+       <view wx:if="{{!(mapResults?mapHits.length:mapRows.length)}}" class="mapChoice">没有找到该地点，可尝试楼名或切换校区</view>
+       <view mark:ink="mapChoice:0" wx:for="{{mapResults?mapHits:mapRows}}" wx:key="index" class="mapChoice {{item.title===place?'selectedChip':''}}" bindtap="mapPick" data-i="{{index}}"><view class="heading">{{item.title}}</view><text class="bodyMedium muted">{{mapResults?campuses[item.campus]+' · ':''}}{{item.detail}}</text></view>
+     </scroll-view>
+    </view>
+    <view class="row mapSummary">
+     <view class="grow" bindtap="placeDetails"><view class="heading mapCaption">{{place||campuses[campus]}}{{place?' ›':''}}</view><view class="bodySmall muted mapCaption">{{selectedPlace.roomQuery?'教室 '+selectedPlace.roomQuery:mapSubtitle}}</view></view>
+     <text class="labelLarge" style="color:{{accent}}" bindtap="directory">查看地点（{{mapRows.length}}）</text>
+    </view>
+   </view>
+  </view>
+  <view wx:if="{{title==='学业进度'}}" aria-hidden="{{!!progress}}" class="row tabs">
+    <view mark:local="tabInkHost{{index}}" wx:for="{{['模块总览','课程类别']}}" wx:key="*this" class="center tab tabInkHost{{index}}" data-i="{{index}}" data-k="fieldIndex" bindtap="pagerTap" data-handler="segment"><text class="tabLabel labelLarge" style="color:{{(tabPreview>=0?tabPreview===index:fieldIndex===index)?primaryText:('var(--onSurfaceVariant)')}}">{{item}}</text><template wx:if="{{wave.local==='tabInkHost'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
+    <pom-tab-rail id="pagerRail" color="{{primaryText}}" offset="{{((fieldIndex)?(barSpace+capWidth>560?280:(barSpace+capWidth)/2):0)}}" scale="1"/>
+  </view>
+  <template wx:if="{{title!=='学业预警'&&!progress&&(title!=='四六级'||fieldIndex===0)}}" is="syncStamp" data="{{syncText,syncVisible,pulling}}"/>
+  <template wx:if="{{title!=='校园地图'&&title!=='学业预警'&&!progress}}" is="toolbarShadow"/>
+  <template wx:if="{{pullVisible&&title!=='学业预警'}}" is="pullIndicator" data="{{pullOffset,pullRunning,pullMoving,pullContainer,pullInk}}"/>
+  <block wx:if="{{title==='学业预警'}}">
+   <scroll-view show-scrollbar="{{false}}" enhanced bounces="{{false}}" wx:if="{{alertReady}}" type="list" scroll-x class="alertStrip">
+    <view class="row alertFilters">
+     <view mark:ink="alertChip:8" class="row alertChip" id="alertSemester" bindtap="alertOpen">{{alertTerms[alertTerm]}}<image class="alertChevron" src="/assets/{{dark?'night/':''}}ExpandMore.svg"/></view>
+     <view mark:ink="alertChip:8" wx:for="{{alertLabels}}" wx:key="*this" class="center alertChip {{index===level?'alertSelected':''}}" data-k="level" data-i="{{index}}" bindtap="segment">{{item}}</view>
+    </view>
+   </scroll-view>
+   <view wx:if="{{alertReady&&error&&!appendFailed}}" class="row alertRetry bodyMedium" bindtap="retryList"><text class="grow">{{error}}</text>重试</view>
+   <template is="syncStamp" data="{{syncText,syncVisible,pulling}}"/>
+   <template is="toolbarShadow"/>
+   <template wx:if="{{pullVisible}}" is="pullIndicator" data="{{pullOffset,pullRunning,pullMoving,pullContainer,pullInk}}"/>
+   <view wx:if="{{!alertReady}}" class="grow center bodyMedium muted">
+    <block wx:if="{{loading}}"><pom-loading color="{{primaryText}}"/></block><text wx:else>{{error}}</text>
+    <view mark:ink="plainAction:8" wx:if="{{needsLogin}}" class="plainAction" bindtap="go" data-name="登录">登录</view>
+    <view mark:ink="plainAction:8" wx:elif="{{error}}" class="plainAction" bindtap="retryList">重试</view>
+   </view>
+   <view wx:else class="grow alertViewport">
+    <view wx:if="{{!list.length&&!hasMore}}" class="center alertEmpty" style="bottom:{{bottom}}px">{{level||alertTerm?'没有符合筛选条件的预警':'暂无学业预警'}}</view>
+   <scroll-view show-scrollbar="{{false}}" class="grow" scroll-y="{{!pullMoving}}" type="list" scroll-top="{{alertScroll}}" scroll-with-animation bindscroll="onAlertScroll" lower-threshold="250" bindscrolltolower="more" id="refreshAlert" bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel" data-refresh="{{pulling||alertRefresh||(!loading&&!alertExpanded&&!needsLogin)}}" enhanced bounces="{{false}}">
+    <view wx:if="{{list.length||hasMore}}" class="alertGrid" style="width:{{alertGridWidth}}px">
+     <view class="row alertLine" wx:for="{{alertRows}}" wx:key="index" wx:for-item="line">
+      <view wx:for="{{line}}" wx:key="index" class="alertCard" style="width:{{alertWidth}}px">
+       <view class="row alertMeta"><text class="labelMedium alertTag {{item.value==='高'?'redAlert':item.value==='中'?'yellowAlert':'blueAlert'}}">{{alertLabels[item.value==='高'?1:item.value==='中'?2:3]}}</text><text class="muted bodyMedium">{{item.term}}</text></view>
+       <text class="alertTitle">{{item.title}}</text>
+       <text wx:if="{{item.detail}}" class="bodyMedium muted">实际值：{{item.detail}}</text>
+      </view>
+     </view>
+     <view wx:if="{{appendFailed}}" class="center alertFooter bodyMedium" bindtap="retryList">加载失败，点击重试</view>
+     <view wx:elif="{{loading&&hasMore&&page>1&&!pulling&&!alertRefresh}}" class="center alertFooter alertSearching">
+      <pom-loading size="{{24}}" color="{{primaryText}}"/>
+      <text wx:if="{{!list.length&&(level||alertTerm)}}">正在查找符合条件的预警…</text>
+     </view>
+     <view wx:elif="{{hasMore}}" class="center alertFooter muted bodyMedium" bindtap="more">继续上拉加载更多</view>
+     <view wx:else class="center alertFooter muted bodyMedium">已显示全部 {{list.length}} 条{{level||alertTerm?'匹配':''}}预警</view>
+    </view>
+    <template is="listInset" data="{{bottom}}"/>
+   </scroll-view>
+   </view>
+   <view aria-hidden="{{!(alertTop)}}" class="center backTopTarget {{(alertTop)?'topVisible':''}}" style="bottom:{{bottom+12}}px" bindtap="alertToTop" aria-label="回到顶部"><template is="backToTopIcon" data="{{dark,colors}}"/></view>
+   <view wx:if="{{alertExpanded}}" class="alertOverlay" bindtap="alertClose">
+    <scroll-view show-scrollbar="{{false}}" type="list" scroll-y class="alertMenu" catchtap="noop" style="top:{{top+44}}px;height:{{(alertTerms.length+(hasMore?1:0))*48+16}}px" enhanced bounces="{{false}}">
+     <view mark:ink="alertOption:0" class="row bodyLarge alertOption" wx:for="{{alertTerms}}" wx:key="*this" data-i="{{index}}" bindtap="alertPick"><text class="grow">{{item}}</text><image wx:if="{{alertTerm===index}}" class="icon" src="/assets/{{dark?'night/':''}}Check.svg"/></view>
+     <view mark:ink="alertOption:0" wx:if="{{hasMore&&appendFailed}}" class="row alertOption" bindtap="retryList">学期加载失败，重试</view>
+     <view wx:elif="{{hasMore}}" class="row alertOption muted">正在查找更多学期…</view>
+    </scroll-view>
+   </view>
+  </block>
+  <view wx:elif="{{title==='图书馆'&&!book&&!librarySubmitted}}" class="grow center catalogIntro">
+    <block wx:if="{{!libraryReady}}">
+      <view class="catalogGlyph"><pom-icon name="LocalLibraryBlue" tint="{{colors.primary}}"/></view>
+      <view class="bodyMedium muted">输入书名、作者或 ISBN，查看馆藏位置和可借状态。</view>
+    </block>
+  </view>
+  <scroll-view show-scrollbar="{{false}}" wx:elif="{{book}}" class="grow" scroll-y type="list" enhanced bounces="{{false}}">
+<view class="contentPad bookContent">
+ <view class="bookTitle">{{meta.title||book.title}}</view>
+ <view wx:if="{{meta.author||book.author}}" class="bodyMedium muted metadata">{{meta.author||book.author}}</view>
+ <view wx:for="{{meta.facts}}" wx:key="index" class="bookFact">
+   <view class="labelMedium muted">{{item[0]}}</view>
+   <text selectable class="bodyMedium">{{item[1]}}</text>
+ </view>
+ <view wx:if="{{!bookLoading&&!meta}}" class="plainAction" bindtap="retryBook" style="color:{{primaryText}}">书目加载失败，点击重试</view>
+ <view class="heading bookSection">纸本馆藏</view>
+ <view wx:if="{{bookLoading&&!groups}}" class="center catalogLoading"><pom-loading color="{{primaryText}}"/></view>
+ <view wx:elif="{{!groups}}" class="plainAction" bindtap="retryBook" style="color:{{primaryText}}">馆藏加载失败，点击重试</view>
+ <view wx:elif="{{!groups.length}}" class="statusText bodyMedium muted">暂无纸本馆藏。</view>
+ <block wx:for="{{groups}}" wx:key="campus" wx:for-item="group">
+  <view wx:if="{{group.campus==='其他馆藏'}}" class="labelLarge bookSection">其他馆藏地</view>
+  <view wx:else class="row labelLarge bookSection bookCampus" style="color:{{colors.primary}}" bindtap="libraryMap" data-value="{{group.campus}}" aria-label="在地图上查看{{group.campus}}图书馆">
+   <view class="small"><pom-icon name="LocationOn" tint="{{colors.primary}}"/></view>{{group.campus}}
+  </view>
+  <view wx:for="{{group.copies}}" wx:key="index" class="row surface bookCopy">
+   <view class="grow">
+    <view wx:if="{{item.call}}" class="labelLarge">{{item.call}}</view>
+    <view wx:if="{{item.location||item.mark}}" class="bodyMedium metadata">{{item.location}}{{item.location&&item.mark?' · ':''}}{{item.mark}}</view>
+    <view class="row wrap metadata bookStatus">
+     <text class="labelMedium muted" style="{{item.status==='可借'?'color:'+colors.primary:''}}">{{item.status||'状态未知'}}</text>
+     <text wx:if="{{item.status==='已借出'&&item.due}}" class="labelMedium muted">应还日期 {{item.due}}</text>
+    </view>
+   </view>
+   <view wx:if="{{item.call}}" class="center catalogAction" mark:ink="catalogAction:24" bindtap="copyValue" data-value="{{item.call}}" aria-label="复制索书号"><image src="/assets/{{dark?'night/':''}}ContentCopy.svg"/></view>
+  </view>
+ </block>
+ <view class="plainAction" style="color:{{primaryText}}" data-value="{{book.url}}" bindtap="copyValue">复制馆藏链接</view>
+</view>
+ <template is="listInset" data="{{bottom}}"/>
+</scroll-view>
+  <scroll-view wx:elif="{{notice}}" id="articleReader" class="grow" type="list" scroll-y enhanced bounces="{{false}}" show-scrollbar="{{false}}" scroll-top="{{teacherDetailY}}" scroll-with-animation bindscroll="teacherScroll">
+    <view wx:if="{{error}}" class="error">{{error}}<text bindtap="retryList" style="color:{{primaryText}}">　重试</text></view>
+    <view class="article {{title==='教学通知'?'noticeArticle':''}}"><include src="article.wxml"/></view>
+    <template is="listInset" data="{{bottom}}"/>
+  </scroll-view>
+  <swiper wx:elif="{{paged}}" aria-hidden="{{!!progress}}" class="grow" style="width:100%" duration="{{260}}" current="{{title==='紧急电话'?campus:title==='名称替换'?ruleTarget:title==='宿舍水电'?fee:title==='宣讲会'?(offCampus?1:0):recordMode?(recordIndex<0?0:recordIndex):fieldIndex}}"
+    disable-touch="{{!!(pullMoving||pullRunning||selection.length||sheet||details||prompt||pulling||focusedInput)}}" bindchange="pagerChanged" bindtouchstart="pagerDown" bindtouchmove="pagerMove" bindtouchend="pagerUp" bindtouchcancel="pagerUp" bindtransition="pagerTransition" bindanimationfinish="pagerSettled">
+    <swiper-item catchtouchmove="{{pullMoving||pullRunning?'blockSwipe':''}}" wx:for="{{recordMode?(recordLabels.length?recordLabels:[0]):[0,1]}}" wx:for-index="lane" wx:key="*this">
+      <template is="featureLane" data="{{lane,laneY,laneTop,cetGrid,cetName,cetExam,colors,badgeColors,badgeInks,wave:title==='学业进度'&&lane===fieldIndex?wave:null,current:title==='紧急电话'?campus:title==='名称替换'?ruleTarget:title==='宿舍水电'?fee:title==='宣讲会'?(offCampus?1:0):recordMode?(recordIndex<0?0:recordIndex):fieldIndex,title,dark,primaryText,accent,bottom,barSpace,capWidth,word,demo,cardUser,dorm,compact,badgeFrame,badgeId,recordMode,lists:laneLists,contactGrid,contacts:contactPages[lane],...rulePages[lane===1?1:0],ruleSelecting,list,loading,pulling,pullMoving,pullReady,error,needsLogin,hasMore,sheet,details,prompt,panDrag}}"/>
+    </swiper-item>
+  </swiper>
+  <scroll-view show-scrollbar="{{false}}" wx:elif="{{title!=='校园地图'}}" class="grow" scroll-y="{{!pullMoving}}" type="list" bindscrolltolower="more" bindscroll="teacherScroll" scroll-top="{{teacherListY}}" scroll-with-animation lower-threshold="{{title==='教师信息'||title==='图书馆'?220:50}}"
+    id="refreshList" bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel" data-refresh="{{pulling||(pullReady&&!teacher&&!loading&&!needsLogin&&!notice&&!book&&!details&&!progress&&!sheet&&!prompt)}}" enhanced bounces="{{false}}">
+    <view wx:if="{{error&&title!=='图书馆'&&(title!=='教师信息'||!appendFailed||needsLogin)}}" class="error">{{error}}<text wx:if="{{needsLogin}}" bindtap="go" data-name="登录">　登录</text><text wx:elif="{{title!=='登录'}}" bindtap="retryList" style="color:{{primaryText}}">　重试</text></view>
+    <include src="settings.wxml"/>
+    <include src="campus.wxml"/>
+    
+    <include src="portal.wxml"/>
+<view wx:if="{{title==='自定义课程'}}" class="contentPad">
+ <view class="row sectionLabel"><text class="labelLarge grow">{{term}} 学期</text><text class="bodySmall muted">{{list.length}} 门课程</text></view>
+ <view mark:ink="recordCard:16" class="surface recordCard row" wx:for="{{list}}" wx:key="index" bindtap="choose" data-i="{{index}}">
+  <view class="grow"><view class="heading">{{item.title}}</view><view class="bodyMedium metadata">{{item.detail}}</view><view class="muted bodySmall metadata" wx:if="{{item.more}}">{{item.more}}</view></view>
+  <image class="icon" src="/assets/{{dark?'night/':''}}Edit.svg"/>
+ </view>
+ <view wx:if="{{!list.length}}" class="empty">暂无自定义课程</view>
+ <view mark:ink="pillAction:99" class="center pillAction" style="background:{{accent}}" bindtap="action" data-label="添加课程">添加课程</view>
+</view>
+
+    <block wx:if="{{title==='免听申请'}}"><include src="exemptions.wxml"/></block>
+    <block wx:elif="{{title==='教学通知'||title==='图书馆'}}">
+       <include src="results.wxml"/>
+    </block>
+    <block wx:elif="{{title==='教师信息'}}">
+     <view wx:if="{{!list.length&&loading}}" class="empty"><pom-loading color="{{primaryText}}"/></view>
+     <view wx:elif="{{!list.length&&!error}}" class="empty">{{word?'没有匹配的记录':'暂无记录'}}</view>
+     <view wx:elif="{{list.length}}" class="teacherGrid">
+      <view mark:ink="teacherCard:16" wx:for="{{list}}" wx:key="detail" id="{{index===(list.length>4?list.length-4:0)?'teacherNearEnd':'teacherRow'+index}}" class="row teacherCard" style="width:{{teacherWidth}}px;margin-right:{{(index+1)%teacherColumns?10:0}}px" data-i="{{index}}" bindtap="choose" hover-class="teacherPressed" hover-start-time="0" hover-stay-time="0" data-badge="{{index}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="releaseBadge">
+       <view class="teacherBadge center">
+        <view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(index%4)}}%;top:{{badgeId===index?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[index%3]}}"/></view></view>
+        <view class="icon foreground"><pom-icon name="BadgeRounded" tint="{{badgeInks[index%3]}}"/></view>
+       </view>
+       <view class="grow"><view class="teacherName">{{item.title}}</view><view class="teacherSubtitle muted bodyMedium">{{item.detail}}</view></view>
+       <image class="teacherArrow" src="/assets/{{dark?'night/':''}}ArrowForward.svg"/>
+      </view>
+     </view>
+     <view wx:if="{{appendFailed&&!needsLogin}}" class="center teacherFooter labelLarge" style="color:{{primaryText}}" bindtap="retryList">加载失败，点击重试</view>
+     <view class="center teacherFooter muted bodyMedium" wx:if="{{list.length&&!error&&(!hasMore||(loading&&page>1))}}">
+      <pom-loading wx:if="{{loading&&hasMore}}" size="{{24}}" color="{{primaryText}}"/>
+      <text wx:elif="{{!hasMore}}">已显示全部 {{list.length}} 位教师</text>
+     </view>
+    </block>
+    <block wx:elif="{{search}}">
+      <view class="hint" wx:if="{{list.length&&list[0].url&&title!=='图书馆'&&title!=='教学通知'&&title!=='宣讲会'}}">点击条目复制链接</view>
+      <view class="empty" wx:if="{{loading&&!list.length}}"><pom-loading color="{{primaryText}}"/></view>
+      <view class="empty" wx:elif="{{!list.length&&!error}}">{{title==='图书馆'&&!word?'输入关键词搜索馆藏':'暂无记录'}}</view>
+      <view wx:for="{{list}}" wx:key="index" class="row surface entry {{title==='校园地图'&&place===item.title?'selectedChip':''}}" data-i="{{index}}" bindtap="choose" hover-class="pressed">
+        <view class="grow">
+          <view class="heading">{{item.title}}</view>
+          <text class="bodyMedium muted">{{item.detail}}</text>
+        </view>
+        <text wx:if="{{item.value}}" class="labelLarge resultValue" style="color:{{primaryText}}">{{item.value}}</text>
+      </view>
+    </block>
+   <template is="listInset" data="{{bottom}}"/>
+  </scroll-view>
+  <block wx:if="{{title==='OTP'&&!otpForm}}">
+   <view wx:if="{{otpSelection.length}}" class="row otpActions surface labelLarge" style="bottom:{{bottom+12}}px">
+     <text class="grow">已选 {{otpSelection.length}} 项</text>
+     <text class="plainAction" bindtap="allOtp">{{otpSelection.length===codes.length?'取消全选':'全选'}}</text>
+     <text class="danger plainAction" bindtap="deleteSelected">删除</text>
+   </view>
+   <view wx:else class="center otpFab" style="bottom:{{bottom+16}}px" aria-label="添加账户" bindtap="action" data-label="添加账户"><image class="icon" src="/assets/{{dark?'night/':''}}Add.svg"/></view>
+  </block>
+  <view wx:if="{{teacher}}" class="teacherPane" style="padding-top:{{top}}px">
+    <view class="row appBar compactBar" style="height:40px;top:{{barTop}}px;right:{{capWidth}}px">
+     <view mark:ink="barButton:99" class="center barButton backButton" aria-label="返回" bindtap="back"><image class="backIcon" src="/assets/{{dark?'night/':''}}ArrowBackIosNew{{dark?'Light':'Rounded'}}.svg"/></view>
+     <text class="barText grow" style="font-size:22px">详情</text>
+    </view>
+    <template is="toolbarShadow"/>
+    <view class="grow center" wx:if="{{teacherLoading}}"><pom-loading color="{{primaryText}}"/></view>
+    <view class="grow center" wx:elif="{{teacherError}}"><text class="muted bodyMedium">{{teacherError}}</text><text class="plainAction" style="color:{{primaryText}}" bindtap="retryTeacher">重试</text></view>
+    <view wx:elif="{{!teacherSections.length}}" class="grow center muted">暂无详细资料</view>
+    <scroll-view show-scrollbar="{{false}}" wx:else class="grow" type="list" scroll-y bindscroll="teacherScroll" scroll-top="{{teacherDetailY}}" scroll-with-animation enhanced bounces="{{false}}">
+      <view class="teacherPage">
+       <view class="teacherHeading">{{teacher.title}}</view>
+       <view wx:if="{{teacher.department}}" class="teacherSummary muted">{{teacher.department}}</view>
+       <view wx:for="{{teacherSections}}" wx:key="heading">
+        <view class="teacherName teacherSection" style="color:{{primaryText}}">{{item.heading}}</view>
+        <view class="teacherSurface">
+         <view wx:for="{{item.fields}}" wx:for-item="pair" wx:for-index="fieldIndex" wx:key="index" class="{{teacherStackLabels||!pair[0]||pair[1].length>70?'teacherStack':'row'}}" style="margin-top:{{fieldIndex?12:0}}px">
+          <text wx:if="{{pair[0]}}" class="teacherKey muted bodyMedium">{{pair[0]}}</text>
+          <text class="teacherValue" user-select>{{pair[1]}}</text>
+         </view>
+        </view>
+       </view>
+      </view>
+     <template is="listInset" data="{{bottom}}"/>
+    </scroll-view>
+  </view>
+  <view wx:if="{{progress}}" class="progressPane" style="top:{{top}}px">
+    <template is="toolbarShadow"/>
+    <include src="progress-detail.wxml"/>
+   <view aria-hidden="{{!(progressTop)}}" class="center backTopTarget {{(progressTop)?'topVisible':''}}" style="bottom:{{bottom+12}}px" bindtap="progressToTop" aria-label="回到顶部"><template is="backToTopIcon" data="{{dark,colors}}"/></view>
+  </view>
+  <view aria-hidden="{{!(teacherTop&&!book&&!sheet&&!prompt&&!otpForm)}}" class="center backTopTarget {{(teacherTop&&!book&&!sheet&&!prompt&&!otpForm)?'topVisible':''}}" style="z-index:32;bottom:{{bottom+12}}px" bindtap="teacherToTop" aria-label="回到顶部"><template is="backToTopIcon" data="{{dark,colors}}"/></view>
+  <include src="overlays.wxml"/>
+  <template wx:if="{{prompt}}" is="materialPrompt" data="{{prompt,accent,dark,primaryText}}"/>
+ <template is="touchRipple" data="{{wave,layer:prompt?'prompt':languageMenu?'languageMenu':otpForm?'otpForm':sheet?sheet:details?'details':alertExpanded?'alert':teacher?'teacher':book?'book':notice?'notice':progress?'progress':'page'}}"/>
+ <page-container wx:if="{{!rearmingBack&&(prompt||languageMenu||alertExpanded||otpForm||sheet||details||teacher||book||progress||notice||ruleSelecting||otpSelection.length||(mapResults&&!wideMap))}}" show="{{true}}" overlay="{{false}}" duration="{{0}}" bindafterleave="nativeBack" custom-style="height:0;background:transparent;"/>
+</view>

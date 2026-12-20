@@ -1,0 +1,383 @@
+<import src="../../header.wxml"/>
+<template name="lessonCards">
+ <view id="lessonContent" class="lessonContent">
+  <view wx:for="{{details}}" wx:key="lessonId" class="lessonCard">
+   <view class="row lessonHead">
+    <view class="row grow lessonTitles">
+     <text class="lessonTitle">{{item.displayTitle}}</text>
+     <text wx:if="{{item.badge}}" class="lessonTag {{item.badge==='蹭'?'auditTag':''}}">{{item.badge==='蹭'?'蹭课':'选课生成'}}</text>
+     <text wx:if="{{!item.on}}" class="labelMedium muted">非本周课程</text>
+    </view>
+    <view mark:ink="lessonButton:99" wx:if="{{item.badge==='蹭'}}" class="center lessonButton" bindtap="removeAudit" data-i="{{index}}" aria-label="移除蹭课"><image class="lessonPen" src="/assets/{{dark?'night/':''}}DeleteOutline.svg"/></view>
+    <view mark:ink="lessonButton:99" class="center lessonButton" bindtap="editInfo" data-i="{{index}}" aria-label="修改课程信息"><image class="lessonPen" src="/assets/{{dark?'night/':''}}Edit.svg"/></view>
+   </view>
+   <view class="lessonBody">
+    <text wx:if="{{item.original!==item.displayTitle}}" class="bodySmall muted">原始名称：{{item.original}}</text>
+    <text wx:if="{{!sharedTime}}" class="bodyMedium lessonMeeting">{{item.meeting}}{{item.time?'  ·  '+item.time:''}}</text>
+    <view class="row lessonLocation">
+     <view class="row bodyMedium" style="color:{{item.room?accent:'var(--onSurfaceVariant)'}}" bindtap="lessonLink" data-name="校园地图" data-word="{{item.room}}"><image class="lessonIcon" src="/assets/{{dark?'night/':''}}LocationOn.svg"/><text user-select>{{item.displayRoom||'未设置'}}</text></view>
+     <text wx:if="{{item.displayRoom!==item.originalRoom}}" class="bodySmall muted" user-select>原始教室：{{item.originalRoom||'未设置'}}</text>
+    </view>
+    <view class="row lessonMeta" wx:if="{{item.teachers.length||item.weeks}}">
+     <view wx:if="{{item.teachers.length}}" class="row lessonTeachers">
+      <view wx:for="{{item.teachers}}" wx:for-item="teacher" wx:key="*this" class="row bodyMedium" style="color:{{accent}}" bindtap="lessonLink" data-name="教师信息" data-word="{{teacher}}">{{teacher}}<view class="lessonSearch"><pom-icon name="Search" tint="{{colors.primary}}"/></view></view>
+     </view>
+     <view wx:if="{{item.weeks}}" class="row bodySmall muted"><image class="lessonIcon" src="/assets/{{dark?'night/':''}}CalendarMonth.svg"/><text user-select>{{item.weeks}}</text></view>
+    </view>
+    <view wx:if="{{item.clazz}}" class="row bodySmall muted"><image class="lessonIcon" src="/assets/{{dark?'night/':''}}Groups.svg"/><text user-select>{{item.clazz}}</text></view>
+    <view wx:if="{{item.note}}" class="row lessonNote bodySmall muted"><image class="lessonIcon" src="/assets/{{dark?'night/':''}}Assignment.svg"/><text class="grow" selectable>{{item.note}}</text></view>
+   </view>
+  </view>
+ </view>
+</template>
+<view mark:layer="{{prompt?'prompt':dateDialog?'dateDialog':avatarDialog?'avatarDialog':sheet||'page'}}" bindtouchstart="beginWave" bindtouchmove="moveWave" bindtouchend="endWave" bindtouchcancel="stopWave" class="root {{layerTransition}} {{dark?'dark':''}}" style="{{themeStyle}}">
+  <view class="mainPane grow {{leavingTab?'leavingTab':''}}" style="margin-left:{{railWidth}}px;padding-top:{{tab===1?timetableTop:0}}px">
+  <block wx:if="{{tab===1}}">
+    <view class="row toolbar" style="top:{{toolbarCenter-24}}px;right:{{toolbarBelow?2:capWidth+2}}px">
+      <view mark:ink="toolbarButton:99" class="center toolbarButton" aria-label="{{daily?'上一天':'上一周'}}" data-n="-1" bindtap="step" hover-class="pressed" style="width:{{buttonWidth}}px;opacity:{{week>0||daily&&day>0?1:0.38}}">
+        <image style="width:{{buttonIcon}}px;height:{{buttonIcon}}px" src="/assets/{{dark?'night/':''}}ChevronLeft.svg"/>
+      </view>
+      <view mark:ink="weekTitle:8" class="row weekTitle" bindtap="show" aria-label="选择周次" hover-class="pressed" data-name="选择周次" style="width:{{titleWidth}}px;font-size:{{toolbarTight?14:16}}px">{{titleWidth<78?'第'+week+'周':'第 '+week+' 周'}}<image class="weekExpand" src="/assets/{{dark?'night/':''}}ExpandMore.svg"/></view>
+      <view mark:ink="toolbarButton:99" class="center toolbarButton" aria-label="{{daily?'下一天':'下一周'}}" data-n="1" bindtap="step" hover-class="pressed" style="width:{{buttonWidth}}px;opacity:{{week<20||daily&&day<6?1:0.38}}">
+        <image style="width:{{buttonIcon}}px;height:{{buttonIcon}}px" src="/assets/{{dark?'night/':''}}ChevronRight.svg"/>
+      </view>
+      <view class="grow"/>
+      <view class="row toggle" style="width:{{toggleWidth}}px">
+        <view class="modePill" style="width:{{toggleWidth/2-2}}px;background:{{primaryText}};transform:translateX({{daily?toggleWidth/2-2:0}}px)"/>
+        <view mark:ink="option:99" wx:for="{{['周','日']}}" wx:key="*this" class="option" hover-class="modePressed" hover-start-time="0" hover-stay-time="90" style="font-size:{{toolbarTight?12:14}}px;color:{{daily===!!index?(onPrimary):('var(--onSurfaceVariant)')}}" data-i="{{index}}" bindtap="mode">{{item}}</view>
+      </view>
+      <view mark:ink="toolbarButton:99" class="center toolbarButton" bindtap="show" hover-class="pressed" data-name="课表设置" aria-label="课表选项" style="width:{{buttonWidth}}px">
+        <image style="width:{{buttonIcon}}px;height:{{buttonIcon}}px" src="/assets/{{dark?'night/':''}}MoreVert.svg"/>
+      </view>
+    </view>
+    <text wx:if="{{termCaption}}" class="labelMedium muted termCaption">{{termCaption}}</text>
+    <template is="syncStamp" data="{{syncText,syncVisible,pulling}}"/>
+    <template is="toolbarShadow"/>
+    <template wx:if="{{pullVisible}}" is="pullIndicator" data="{{pullOffset,pullRunning,pullMoving,pullContainer,pullInk}}"/>
+    <view wx:if="{{!hasSchedule}}" class="center grow scheduleState" style="padding-bottom:{{dockClearance}}px">
+      <pom-loading wx:if="{{loading}}" color="{{primaryText}}"/>
+      <block wx:else>
+       <text class="bodyLarge muted">{{user?'暂无本地课表':'请先登录后再查看'}}</text>
+       <view mark:ink="scheduleAction:24" class="center labelLarge scheduleAction" bindtap="refresh" style="color:{{primaryText}}">{{user?'刷新课表':'登录教务系统'}}</view>
+      </block>
+    </view>
+    <block wx:else>
+    <view style="height:{{dateRowHeight}}px;padding:0 {{daily?dayInset:weekLayout.inset}}px;gap:{{daily?0:weekLayout.gap}}px" class="row dates muted {{compactDates?'compactDates':''}}">
+      <view mark:ink="axis:8" wx:if="{{!historical}}" style="{{daily?'':'width:'+weekLayout.gutter+'px'}}" class="axis center {{daily?'dayMonth':''}}" bindtap="openDates" hover-class="pressed" aria-label="选择日期">{{daily?dateStrip[week*7+day].month:month}}月</view>
+      <view wx:elif="{{!daily}}" class="axis" style="width:{{weekLayout.gutter}}px"/>
+      <scroll-view enhanced bounces="{{false}}" wx:if="{{daily}}" class="grow dayStrip" type="list" scroll-x scroll-with-animation scroll-left="{{dayScroll}}" show-scrollbar="{{false}}">
+        <view class="row" style="width:{{dateStrip.length*dayStride-4}}px">
+          <view wx:for="{{dateStrip}}" wx:key="index" class="center stripCell" style="width:{{dayStride-4}}px;margin-left:{{index?4:0}}px" data-i="{{index}}" bindtap="stripSelect" hover-class="pressed">
+            <view class="date {{week*7+day===index?'pickedDate':''}}" style="{{!historical&&item.today?(week*7+day===index?'background:'+primaryText+';color:'+(onPrimary):'border:1px solid '+primaryText):''}}">
+              <text>{{!historical&&item.today&&week*7+day!==index?'今天':item.name}}</text>
+              <text wx:if="{{!historical}}">{{item.date}}</text>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+      <block wx:else>
+        <view mark:ink="day:0" wx:for="{{days}}" wx:key="name" class="day" bindtap="selectDay" data-i="{{index}}" hover-class="pressed">
+          <view class="date" style="{{!historical&&item.today?'background:'+primaryText+';color:'+(onPrimary):''}}">
+            <text>{{item.name}}</text><text wx:if="{{!historical}}">{{item.date}}</text>
+          </view>
+        </view>
+      </block>
+    </view>
+    <timetable-pager wx:if="{{timetablePages.length}}" width="{{paneWidth}}" count="{{daily?147:21}}" current="{{slide}}" locked="{{!!(pullMoving||pullRunning||pulling||sheet||dateDialog)}}" bindchange="slideTimetable">
+     <view wx:for="{{timetablePages}}" wx:for-item="slot" wx:key="pageKey" class="timetableSlot" style="transform:translateX({{slot.offset*100}}%);transition-duration:{{animateSlide?260:0}}ms">
+    <scroll-view type="list" scroll-y="{{!pullMoving}}" style="height:100%" show-scrollbar="{{false}}" enhanced bindscroll="dockScroll" id="refresh{{slot.index}}" bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel" data-refresh="{{slot.index===slide&&!loading&&!sheet&&!dateDialog&&(user||hasSchedule)}}" bounces="{{false}}">
+      <view wx:if="{{loading&&!pulling&&slot.index===slide||daily&&!slot.dailyRows.length}}" class="center scheduleState" style="height:100%;padding-bottom:{{loading&&!pulling&&slot.index===slide?dockClearance:0}}px">
+       <pom-loading wx:if="{{loading&&!pulling&&slot.index===slide}}" color="{{primaryText}}"/>
+       <text wx:else class="bodyLarge">{{labels['这一天没有课程']||'这一天没有课程'}}</text>
+      </view>
+      <view wx:elif="{{daily}}" class="dayList">
+       <view mark:lesson="dayTile{{slot.index}}-{{index}}" class="dayEntry {{item.on&&dayStyle===classicStyle?'classicCard':''}} dayTile{{slot.index}}-{{index}}" hover-class="dayPress" hover-start-time="0" hover-stay-time="90" wx:for="{{slot.dailyRows}}" wx:key="index" data-i="{{item.index}}" data-daily="{{true}}" data-page="{{slot.index}}" bindtap="detail" style="margin-top:{{index?12:0}}px;{{item.on&&item.color?'background-color:'+item.color:''}}">
+        <text wx:if="{{item.badge}}" class="lessonBadge" style="{{item.badge==='选'?'color:var(--onPrimary);background:'+accent:''}}">{{item.badge}}</text><view class="row"><text class="labelLarge grow" style="color:{{accent}}">{{item.time}}</text><text class="labelMedium periodLabel">第 {{item.periods}} 节</text></view>
+        <view class="lessonTitle metadata dayTitle" style="color:{{item.on&&dayStyle===classicStyle?colors.primary:colors.onSurface}}">{{item.dayTitle}}</view>
+        <view wx:if="{{item.dayRoom||item.teacher||!item.on}}" class="row metadata lessonMeta muted bodyMedium" style="color:{{item.on&&dayStyle===classicStyle?colors.primary:colors.onSurfaceVariant}}">
+          <view wx:if="{{item.dayRoom}}" class="row"><view class="lessonIcon"><pom-icon name="LocationOn" tint="{{item.on&&dayStyle===classicStyle?colors.primary:colors.onSurfaceVariant}}"/></view>{{item.dayRoom}}</view>
+          <view wx:if="{{item.teacher}}" class="row"><view class="lessonIcon"><pom-icon name="PersonOutlineRounded" tint="{{item.on&&dayStyle===classicStyle?colors.primary:colors.onSurfaceVariant}}"/></view>{{item.teacher}}</view>
+          <text wx:if="{{!item.on}}" class="labelLarge">{{labels['非本周']||'非本周'}}</text>
+        </view>
+        <template wx:if="{{wave.local==='dayTile'+slot.index+'-'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/>
+       </view>
+      </view>
+      <view wx:else class="grid {{weekLayout.wide?'wideWeek':''}}" style="height:{{weekLayout.height}}px">
+        <view class="period" style="height:{{weekLayout.row}}px;margin:{{index?8:6}}px {{weekLayout.inset}}px 0" wx:for="{{slots}}" wx:key="label">
+          <view wx:if="{{index>0}}" class="periodDivider" aria-hidden="true"/>
+          <view class="axis periods" style="width:{{weekLayout.gutter}}px"><text class="strong">{{labels[item.label]||item.label}}</text>
+            <view wx:for="{{item.ranges}}" wx:for-item="range" wx:key="index" class="periodRange">
+              <view class="periodLine"/><text class="time">{{range[0]}}</text><text class="time">{{range[1]}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="overlay">
+          <block wx:for="{{slot.cards}}" wx:key="index">
+            <view class="position" data-page="{{slot.index}}" style="left:{{item.box.x}}px;width:{{item.box.width}}px;top:{{item.box.y}}px;height:{{item.box.height}}px;z-index:{{item.on?1:0}}" data-i="{{index}}" bindtap="detail">
+              <view wx:if="{{item.matches.length>1}}" class="stackEdge" style="background-color:{{dark?colors.outline:colors.outlineVariant}}"/>
+              <view mark:lesson="weekTile{{slot.index}}-{{index}}" class="course weekTile{{slot.index}}-{{index}}" style="background-color:{{item.color}}">
+                <view class="cardFace" style="top:{{item.box.insetTop}}px;bottom:{{item.box.insetBottom}}px">
+                  <text wx:if="{{item.badge}}" class="lessonBadge" style="{{item.badge==='选'?'color:var(--onPrimary);background:'+accent:''}}">{{item.badge}}</text>
+                  <text class="cardLabel cardName" style="color:{{!item.on?colors.onSurfaceVariant:weekStyle===classicStyle?colors.primary:colors.onSurface}}">{{item.short}}</text>
+                  <text wx:if="{{item.place&&(item.from!==item.to||item.box.faceHeight>=64)}}" class="cardLabel room" style="color:{{item.on&&weekStyle===classicStyle?colors.primary:colors.onSurfaceVariant}}">{{weekLayout.wide?item.fullRoom:item.place}}</text>
+                </view>
+                <template is="lessonFeedback" data="{{wave,target:'weekTile'+slot.index+'-'+index}}"/>
+                <image wx:if="{{!item.on}}" class="courseOutline" mode="scaleToFill" src="{{otherWeekStrokes[item.outline]}}"/>
+                <view wx:elif="{{weekStyle===classicStyle}}" class="courseOutline" style="border:1.5px solid {{colors.surfaceVariant}}"/>
+              </view>
+            </view>
+          </block>
+        </view>
+      </view>
+      <view wx:if="{{!(loading&&!pulling&&slot.index===slide)&&(!daily||slot.dailyRows.length)}}" aria-hidden="true" style="height:{{dockClearance}}px;flex-shrink:0"/>
+    </scroll-view>
+     </view>
+    </timetable-pager>
+    </block>
+  </block>
+  <scroll-view wx:elif="{{tab===0}}" type="list" scroll-y bounces="{{false}}" class="grow" show-scrollbar="{{false}}" enhanced>
+    <view class="group {{expandedGrid?'expandedGrid':''}}" wx:for="{{modules}}" wx:key="title" style="padding:{{index===0?moduleTop:0}}px {{grid.side}}px 0">
+      <view class="row sectionTitle groupTitle {{index===0?'moduleHeader':''}}" style="{{index===0?'padding-top:0;padding-right:'+capWidth+'px':''}}"><text class="grow">{{labels[item.title]||item.title}}</text><text wx:if="{{demo&&index===0}}" class="demoMark">演示</text></view>
+      <view class="wrap">
+       <view wx:for="{{item.groups}}" wx:for-item="group" wx:key="key" class="moduleGroup" style="width:{{group.width}}px;margin-left:{{group.left}}px;margin-bottom:{{grid.gap}}px">
+        <view mark:local="{{item.ink}}" wx:for="{{group.items}}" wx:key="name" class="tile surface grow {{item.ink}} {{group.wide?'wideTile':''}} {{group.items.length>1?(index?'pairEnd':'pairStart'):''}}" hover-class="tileDown" data-badge="{{item.name}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="releaseBadge" hover-start-time="0" hover-stay-time="80"
+          data-name="{{item.name}}" bindtap="go">
+          <view class="moduleIcon center">
+            <view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(item.shape%4)}}%;top:{{badgeId===item.name?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[item.shape%3]}}"/></view></view>
+            <view class="glyph"><pom-icon name="{{item.icon}}" tint="{{badgeInks[item.shape%3]}}"/></view>
+          </view>
+          <text class="moduleLabel">{{labels[item.name]||item.name}}</text>
+          <view wx:if="{{item.experimental}}" class="lab center" aria-label="{{labels['实验']||'实验'}}"><text wx:if="{{expandedGrid}}">{{labels['实验']||'实验'}}</text><view wx:else class="flask"><pom-icon name="SciencePink" tint="{{colors.onTertiaryContainer}}"/></view></view>
+          <template wx:if="{{wave.local===item.ink}}" is="localRipple" data="{{wave}}"/>
+        </view>
+       </view>
+      </view>
+    </view>
+    <view aria-hidden="true" style="height:{{dockClearance+8-grid.gap}}px;flex-shrink:0"/>
+  </scroll-view>
+  <scroll-view wx:else type="list" scroll-y="{{profileScrollable}}" class="grow meScroll" bounces="{{false}}" show-scrollbar="{{false}}" enhanced bindscroll="dockScroll">
+    <view class="profile" style="padding-top:{{statusHeight+16}}px;padding-bottom:{{dockClearance}}px">
+      <view mark:ink="hero:28:hero" class="hero" style="color:{{accent}};min-height:{{profileHeight}}px" bindtap="accountMenu">
+        <image wx:if="{{wallpaper}}" class="wallpaper" src="{{wallpaper}}" mode="aspectFill" binderror="fallback"/>
+
+        <view class="heroShade"/>
+        <view class="versionTag" style="color:{{accent}};top:{{versionTop}}px"><view class="versionSurface"/><text class="versionLabel">{{demo?'演示 · ':''}}{{miniVersion}}</text></view>
+        <view class="row identity" style="color:{{accent}};padding-top:{{versionTop+36}}px">
+          <view class="avatarFrame center" mark:profile="avatarFrame" catchtap="changeAvatar" aria-label="更换头像">
+          <image class="avatarRotor" src="/assets/{{dark?'night/':''}}cookie7.svg" style="transform:rotate({{rotation}}deg)"/>
+          <image class="avatarFace" mode="aspectFill" src="{{avatar||'/assets/logo.png'}}" binderror="avatarError"/>
+          <image wx:if="{{wave.local==='avatarFrame'}}" class="avatarRotor avatarInk" style="transform:rotate({{rotation}}deg);opacity:{{wave.spread&&!wave.fading?0.1:0}}" src="/assets/{{dark?'night/':''}}avatar-ink.svg"/>
+          </view>
+          <view class="grow profileText"><view wx:if="{{user}}" class="row heading profileName" mark:profile="profileName" catchtap="rename" aria-label="修改昵称"><text class="nick">{{name}}</text><view class="editNickIcon"><pom-icon name="EditBlue" tint="{{colors.primary}}"/></view><template wx:if="{{wave.local==='profileName'}}" is="localRipple" data="{{wave}}"/></view><view wx:else class="heading profileName">小石榴</view>
+          <view class="subtitle" mark:profile="subtitle" catchtap="accountMenu">{{user||labels['登录']||'登录'}}<template wx:if="{{wave.local==='subtitle'}}" is="localRipple" data="{{wave}}"/></view></view>
+        </view>
+        <template wx:if="{{wave.local==='hero'}}" is="localRipple" data="{{wave}}"/>
+      </view>
+
+      <view mark:profile="meColor" class="row surface line meColor" data-badge="{{'meColor'}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="show" data-name="喜欢的颜色"><view class="symbol meSymbol"><view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(2%4)}}%;top:{{badgeId==='meColor'?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[2%3]}}"/></view></view><view class="icon"><pom-icon name="PalettePink" tint="{{badgeInks[2%3]}}"/></view></view><text class="grow">{{labels['喜欢的颜色']||'喜欢的颜色'}}</text><view class="icon"><pom-icon name="ChevronRight" tint="{{colors.onSurfaceVariant}}"/></view><template wx:if="{{wave.local==='meColor'}}" is="localRipple" data="{{wave}}"/></view>
+      <view class="pair {{stackProfile?'stackProfile':'row'}}">
+        <view mark:profile="{{index?'meGender':'meCampus'}}" wx:for="{{['校区','性别']}}" wx:key="*this" class="surface half {{index?'secondHalf meGender':'meCampus'}}" data-name="{{index?'gender':'campus'}}" data-badge="{{item}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="update">
+          <view class="row labelLarge muted"><view class="symbol meSymbol"><view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(index%4)}}%;top:{{badgeId===item?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[index%3]}}"/></view></view><view class="icon"><pom-icon name="{{index?(gender?'FaceRetouchingNatural':'Face4'):'SchoolBlue'}}" tint="{{badgeInks[index%3]}}"/></view></view>{{labels[item]||item}}</view>
+          <view class="row value heading"><text class="grow">{{index?(gender?(labels['男生']||'男生'):(labels['女生']||'女生')):(campus?(labels['佛山校区']||'佛山校区'):(labels['广州校区']||'广州校区'))}}</text><view class="small"><pom-icon name="SwapHoriz" tint="{{colors.onSurfaceVariant}}"/></view></view>
+          <template wx:if="{{wave.local===(index?'meGender':'meCampus')}}" is="localRipple" data="{{wave}}"/>
+        </view>
+      </view>
+      <view mark:profile="meSettings" class="row surface line meSettings" data-badge="{{'meSettings'}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="go" data-name="设置"><view class="symbol meSymbol"><view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(1%4)}}%;top:{{badgeId==='meSettings'?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[1%3]}}"/></view></view><view class="icon"><pom-icon name="Settings" tint="{{badgeInks[1%3]}}"/></view></view><text class="grow">{{labels['设置']||'设置'}}</text><view class="icon"><pom-icon name="ChevronRight" tint="{{colors.onSurfaceVariant}}"/></view><template wx:if="{{wave.local==='meSettings'}}" is="localRipple" data="{{wave}}"/></view>
+    </view>
+  </scroll-view>
+  </view>
+  <view wx:if="{{railWidth}}" class="sideRail" style="width:{{railWidth}}px;top:{{statusHeight+8}}px;bottom:{{bottom}}px">
+    <view wx:for="{{nav}}" wx:key="*this" class="railItem center" aria-role="button" aria-checked="{{tab===index}}" data-i="{{index}}" bindtap="tapDock">
+      <view mark:ink="railPill:99" class="railPill center" style="{{tab===index?'background:'+colors.secondaryContainer:''}}">
+        <view class="navIcon"><pom-icon name="{{index===2&&gender?'FaceRetouchingNatural':item}}" tint="{{tab===index?colors.onSecondaryContainer:colors.onSurfaceVariant}}"/></view>
+      </view>
+      <text class="labelMedium" style="color:{{tab===index?colors.onSurface:colors.onSurfaceVariant}}">{{labels[navLabels[index]]||navLabels[index]}}</text>
+    </view>
+  </view>
+  <view wx:else class="dock row {{dockCollapsed?'dockSmall':''}}" style="bottom:{{dockBottom}}px" bindtap="expandDock">
+    <view wx:for="{{nav}}" wx:key="*this" class="dockSlot center {{dockCollapsed&&tab!==index?'dockSlotHidden':''}}" aria-hidden="{{dockCollapsed&&tab!==index}}" aria-role="button" aria-checked="{{tab===index}}" aria-label="{{dockCollapsed?'展开导航':labels[navLabels[index]]||navLabels[index]}}" data-i="{{index}}" catchtap="tapDock">
+      <view mark:ink="nav:99" class="nav {{tab===index?'navActive':''}}" style="{{tab===index?'background:'+primaryText:''}}">
+        <view class="navIcon"><pom-icon name="{{index===2&&gender?'FaceRetouchingNatural':item}}" tint="{{tab===index?colors.onPrimary:colors.onSurfaceVariant}}"/></view>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{dateDialog}}" class="scrim promptShade" bindtap="cancelDates">
+    <view class="promptBox compactCalendar" catchtap="noop">
+      <scroll-view show-scrollbar="{{false}}" type="list" scroll-y style="height:474px;max-height:90vh" enhanced bounces="{{false}}">
+       <view class="calendarPad">
+        <view class="heading">选择日期</view>
+        <view class="chosenDay muted">{{dateDialog.chosen}}</view>
+        <view class="row calendarNav">
+          <view mark:ink="calendarArrow:99" class="center calendarArrow" style="opacity:{{dateDialog.previous?1:0.38}}" bindtap="monthStep" data-n="-1" aria-disabled="{{!dateDialog.previous}}" aria-label="上个月"><image class="icon" src="/assets/{{dark?'night/':''}}ChevronLeft.svg"/></view>
+          <view class="grow labelLarge">{{dateDialog.label}}</view>
+          <view mark:ink="calendarArrow:99" class="center calendarArrow" style="opacity:{{dateDialog.next?1:0.38}}" bindtap="monthStep" data-n="1" aria-disabled="{{!dateDialog.next}}" aria-label="下个月"><image class="icon" src="/assets/{{dark?'night/':''}}ChevronRight.svg"/></view>
+        </view>
+        <view class="row calendarLabels muted"><text wx:for="{{dateLabels}}" wx:key="*this" class="grow">{{item}}</text></view>
+        <view wx:for="{{dateDialog.rows}}" wx:for-item="row" wx:key="index" class="row">
+          <view wx:for="{{row}}" wx:key="index" class="center grow calendarCell" bindtap="pickDate" data-i="{{item.index}}" aria-hidden="{{!item.date}}" aria-disabled="{{!item.allowed}}" aria-label="{{item.label+(item.index===dateDialog.selection?'，已选中':'')}}">
+            <view wx:if="{{item.date}}" class="center bodyMedium calendarCircle" style="width:{{dateDiameter}}px;height:{{dateDiameter}}px;opacity:{{item.allowed?1:0.38}};{{item.index===dateDialog.selection?'background:'+primaryText+';color:'+(onPrimary):''}}">{{item.date}}</view>
+          </view>
+        </view>
+        <view class="row calendarButtons">
+          <view mark:ink="plainAction:8" class="plainAction" style="color:{{primaryText}}" bindtap="cancelDates">取消</view>
+          <view mark:ink="pillAction:99" class="center pillAction" style="background:{{primaryText}};color:{{onPrimary}}" bindtap="confirmDate">查看</view>
+        </view>
+       </view>
+      </scroll-view>
+    </view>
+  </view>
+  <view wx:if="{{avatarDialog}}" class="scrim promptShade" bindtap="closeAvatar">
+    <view class="promptBox" catchtap="noop">
+      <view class="promptTitle">头像</view>
+      <text class="bodyMedium muted">仅修改本机头像，不会同步到学校账号。</text>
+      <text wx:if="{{avatarProblem}}" class="danger bodyMedium">{{avatarProblem}}</text><view class="row promptButtons labelLarge" style="color:{{accent}}">
+        <text wx:if="{{avatar}}" data-restore="{{true}}" bindtap="pickAvatar">恢复默认头像</text>
+        <text bindtap="pickAvatar">更换头像</text>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{sheet==='课表设置'}}" class="menuLayer" bindtap="close">
+    <scroll-view show-scrollbar="{{false}}" class="weekMenu" catchtap="noop" scroll-y type="list" style="top:{{timetableTop}}px;right:{{menuRight}}px;height:{{16+48*(8+(showReturn?1:0)+(user?1:0))}}px;max-height:{{menuMaxHeight}}px" enhanced bounces="{{false}}">
+     <view class="menuSpacer"/>
+     <view mark:ink="menuEntry:0" class="row menuEntry" hover-class="pressed" bindtap="refresh" ><image class="menuIcon" src="/assets/{{dark?'night/':''}}Refresh.svg"/><text class="grow">刷新课表</text></view>
+     <view mark:ink="menuEntry:0" class="row menuEntry" hover-class="pressed" bindtap="jump" wx:if="{{showReturn}}" data-i="{{current}}"><image class="menuIcon" src="/assets/{{dark?'night/':''}}Today.svg"/><text class="grow">{{daily?'回到今天':'回到本周'}}</text></view>
+     <view mark:ink="menuEntry:0" class="row menuEntry" hover-class="pressed" bindtap="show" data-name="选择学期"><image class="menuIcon" src="/assets/{{dark?'night/':''}}CalendarMonth.svg"/><text class="grow">切换学期</text></view>
+     <view mark:ink="menuEntry:0" class="row menuEntry" hover-class="pressed" bindtap="exportSchedule" style="opacity:{{hasSchedule?1:0.38}}"><image class="menuIcon" src="/assets/{{dark?'night/':''}}Image.svg"/><text class="grow">导出整学期课表</text></view>
+     <view mark:ink="menuEntry:0" class="row menuEntry" hover-class="pressed" bindtap="show" data-name="卡片配色"><image class="menuIcon" src="/assets/{{dark?'night/':''}}Palette.svg"/><text class="grow">卡片配色</text></view>
+     <view mark:ink="menuEntry:0" class="row menuEntry" hover-class="pressed" bindtap="toggleOutside" ><image class="menuIcon" src="/assets/{{dark?'night/':''}}Visibility.svg"/><text class="grow">显示非本周课程</text><image class="menuCheck" src="/assets/{{dark?'night/':''}}{{!hide?'CheckBox':'CheckBoxOutlineBlank'}}Rounded.svg"/></view>
+     <view mark:ink="menuEntry:0" class="row menuEntry" hover-class="pressed" bindtap="toggleBadge" data-k="showSelection"><image class="menuIcon" src="/assets/{{dark?'night/':''}}School.svg"/><text class="grow">显示选课角标</text><image class="menuCheck" src="/assets/{{dark?'night/':''}}{{showSelection?'CheckBox':'CheckBoxOutlineBlank'}}Rounded.svg"/></view>
+     <view mark:ink="menuEntry:0" class="row menuEntry" hover-class="pressed" bindtap="toggleBadge" data-k="showAudit"><image class="menuIcon" src="/assets/{{dark?'night/':''}}EventSeat.svg"/><text class="grow">显示蹭课角标</text><image class="menuCheck" src="/assets/{{dark?'night/':''}}{{showAudit?'CheckBox':'CheckBoxOutlineBlank'}}Rounded.svg"/></view>
+     <view mark:ink="menuEntry:0" class="row menuEntry" hover-class="pressed" bindtap="toggleGenerate" wx:if="{{user}}"><image class="menuIcon" src="/assets/{{dark?'night/':''}}EventRepeat.svg"/><text class="grow">选课自动生成课表</text><image class="menuCheck" src="/assets/{{dark?'night/':''}}{{autoGenerate?'CheckBox':'CheckBoxOutlineBlank'}}Rounded.svg"/></view>
+     <view mark:ink="menuEntry:0" class="row menuEntry" hover-class="pressed" bindtap="show" data-name="课表备注" aria-disabled="{{!hasSchedule}}" style="opacity:{{hasSchedule?1:0.38}}"><image class="menuIcon" src="/assets/{{dark?'night/':''}}Info.svg"/><text class="grow">课表备注</text></view>
+     <view class="menuSpacer"/>
+    </scroll-view>
+  </view>
+  <view wx:elif="{{sheet==='卡片配色'}}" class="scrim promptShade" bindtap="close">
+    <view class="promptBox paletteDialog" catchtap="noop" role="dialog">
+      <view class="promptTitle">{{daily?'日视图配色':'周视图配色'}}</view>
+      <scroll-view type="list" scroll-y enhanced show-scrollbar="{{false}}" bounces="{{false}}" style="height:192px;max-height:48vh">
+        <view wx:for="{{daily?dayOptions:weekOptions}}" wx:key="id" class="row paletteRow paletteInk{{item.id}}" mark:local="paletteInk{{item.id}}" data-i="{{item.id}}" bindtap="setStyle" aria-role="radio" aria-checked="{{(daily?dayStyle:weekStyle)===item.id}}">
+          <view class="center paletteRadio {{(daily?dayStyle:weekStyle)===item.id?'paletteChecked':''}}">
+            <view wx:if="{{(daily?dayStyle:weekStyle)===item.id}}" class="paletteDot"/>
+          </view>
+          <text class="bodyLarge grow">{{labels[item.label]||item.label}}</text>
+          <view class="row"><view wx:for="{{item.swatches}}" wx:for-item="swatch" wx:for-index="sampleIndex" wx:key="sampleIndex" class="sample" style="background:{{swatch}}"/></view>
+          <template wx:if="{{wave.local==='paletteInk'+item.id}}" is="localRipple" data="{{wave}}"/>
+        </view>
+      </scroll-view>
+      <view class="row promptButtons"><text mark:ink="paletteClose:24" class="paletteClose labelLarge" style="color:{{primaryText}}" bindtap="close">关闭</text></view>
+    </view>
+  </view>
+  <view wx:elif="{{sheet}}" class="shade" bindtap="back">
+    <view class="sheet {{sheet==='课程详情'?'lessonSheet':''}}" catchtap="noop" bindtouchstart="sheetStart" bindtouchmove="sheetMove" bindtouchend="sheetEnd" bindtouchcancel="sheetCancel" style="padding-bottom:{{bottom+(sheet==='课程详情'?20:15)}}px;{{sheetStyle}}" >
+      <view class="handle"/>
+      <view wx:if="{{sheet==='课程详情'}}" class="row lessonHeader"><text class="lessonTitle">{{sharedTime?details[0].meeting:'同一时段的 '+details.length+' 门课程'}}</text><text wx:if="{{sharedTime}}" class="bodyMedium muted">{{details[0].time}}</text></view>
+      <view wx:else class="heading">{{sheet==='选择周次'?'选择查看的周次':sheet==='选择学期'?'切换学期':sheet==='导出课表图片'?'导出整学期课表':sheet}}</view>
+      <block wx:if="{{sheet==='选择周次'}}">
+        <view class="row weekStepper">
+          <view mark:ink="tonalStep:99" class="center tonalStep" bindtap="displayStep" data-n="-1" aria-label="上一周" aria-disabled="{{displayWeek===0}}" style="background:var(--secondaryContainer);opacity:{{displayWeek?1:0.38}}"><image class="icon" src="/assets/{{dark?'night/':''}}Remove.svg"/></view>
+          <text class="grow weekNumber" style="color:{{primaryText}}">第 {{displayWeek}} 周</text>
+          <view mark:ink="tonalStep:99" class="center tonalStep" bindtap="displayStep" data-n="1" aria-label="下一周" aria-disabled="{{displayWeek===20}}" style="background:var(--secondaryContainer);opacity:{{displayWeek<20?1:0.38}}"><image class="icon" src="/assets/{{dark?'night/':''}}Add.svg"/></view>
+        </view>
+        <slider mark:control="true" aria-label="查看周次" min="0" max="20" step="1" value="{{displayWeek}}" activeColor="{{primaryText}}" block-color="{{primaryText}}" block-size="22" bindchanging="displaySlide" bindchange="displaySlide"/>
+        <view class="row labelMedium"><text class="grow">0 周</text><text>20 周</text></view>
+        <view class="bodyMedium muted weekHelp">只切换查看的周次，当前周次保持不变。</view>
+        <view mark:ink="pillAction:99" class="center pillAction" style="background:{{primaryText}};color:{{onPrimary}}" bindtap="jump" data-i="{{displayWeek}}">应用</view>
+      </block>
+      <view wx:elif="{{sheet==='校准当前周'}}" class="wrap">
+        <view wx:for="{{weeks}}" wx:key="*this" class="week" data-i="{{item}}" bindtap="jump" style="{{item===week?'background:'+accent+';color:var(--onPrimary)':''}}">{{item||'全部'}}</view>
+      </view>
+      <scroll-view id="sheetList255" mark:sheetlist="sheetList255" bindscroll="sheetScroll" show-scrollbar="{{false}}" wx:elif="{{sheet==='选择学期'}}" type="list" scroll-y="{{!sheetDragging}}" style="height:calc(80vh - 44px);max-height:540px" enhanced bounces="{{false}}">
+        <view mark:ink="termChoice:12" wx:for="{{terms}}" wx:key="term" class="row termChoice {{item.term===term?'termSelected':''}}" bindtap="term" data-name="{{item.term}}">
+          <view class="grow">
+            <view class="bodyLarge">{{item.term}}</view>
+            <view wx:if="{{item.current}}" class="labelMedium" style="color:{{primaryText}}">本学期</view>
+            <view wx:if="{{item.saved}}" class="labelMedium muted">{{item.generated?'选课生成':'已保存到本机'}}</view>
+          </view>
+          <image wx:if="{{item.term===term}}" class="icon" aria-label="已选择" src="/assets/{{dark?'night/':''}}Check.svg"/>
+          <view wx:if="{{item.saved}}" class="center termDelete" catchtap="deleteTerm" data-i="{{index}}" aria-label="删除 {{item.term}} 的本地课表"><image class="icon" src="/assets/{{dark?'night/':''}}DeleteOutline.svg"/></view>
+        </view>
+        <view class="center plainAction" style="color:{{primaryText}}" bindtap="olderTerms">显示更早学期</view>
+      </scroll-view>
+      <block wx:elif="{{sheet==='导出课表图片'}}">
+       <scroll-view type="list" scroll-y enhanced show-scrollbar="{{false}}" style="height:{{barSpace+capWidth<355?58:62}}vh" id="exportOptions" mark:sheetlist="exportOptions" bindscroll="sheetScroll">
+        <view class="labelLarge">图片比例</view>
+        <view class="row posterLine">
+          <view wx:for="{{ratios}}" wx:key="label" class="center ratioButton {{exportRatio===index?'ratioActive':''}}" data-kind="ratio" data-i="{{index}}" bindtap="posterOption">
+            <view class="center ratioGlyph"><view style="border:1.5px solid currentColor;border-radius:2px;width:{{item.h>item.w?17*item.w/item.h:17}}px;height:{{item.w>item.h?17*item.h/item.w:index?17:13}}px"/></view>{{item.label}}
+          </view>
+        </view>
+        <view class="row posterLine"><text class="labelLarge">主题模式</text><view wx:for="{{exportModes}}" wx:key="*this" class="center chip {{exportMode===index?'selectedChip':''}}" data-kind="mode" data-i="{{index}}" bindtap="posterOption">{{item}}</view></view>
+        <view class="row wrap posterLine"><text class="labelLarge">卡片配色</text>
+         <view wx:for="{{weekOptions}}" wx:key="id" mark:ink="chip:8" class="center chip {{exportStyle===item.id?'selectedChip':''}}" bindtap="exportPalette" data-i="{{item.id}}">{{labels[item.label]||item.label}}</view>
+        </view>
+        <view class="row posterCheck" style="opacity:{{exportRatio?0.38:1}}" bindtap="posterOption" data-kind="reserve"><view class="menuCheck"><pom-icon name="{{reserveTop?'CheckBox':'CheckBoxOutlineBlank'}}Rounded" tint="{{colors.primary}}"/></view>预留顶部导航栏空间</view>
+        <image wx:if="{{poster}}" src="{{poster}}" mode="aspectFit" style="width:100%;height:{{barSpace+capWidth<355?24:29}}vh" bindtap="previewPoster"/>
+        <view wx:else class="statusText">正在生成课表图片</view>
+       </scroll-view>
+       <view class="row panelButtons"><text class="plainAction" bindtap="close">取消</text><view class="center shareImage" bindtap="sharePoster">分享</view><view mark:ink="pillAction:99" class="center pillAction" bindtap="savePoster" style="background:{{accent}}">保存</view></view>
+      </block>
+      <block wx:elif="{{sheet==='账号管理'}}">
+       <view class="row accountRow surface">
+        <image class="avatar" mode="aspectFill" src="{{avatar||'/assets/logo.png'}}"/>
+        <view class="grow"><view class="strong">{{name}}</view><text class="bodyMedium muted">{{user}} · 当前账号</text></view>
+        <image class="icon hit" bindtap="rename" src="/assets/{{dark?'night/':''}}Edit.svg" aria-label="修改昵称"/>
+       </view>
+       <scroll-view wx:if="{{savedProfiles.length}}" enhanced bounces="{{false}}" show-scrollbar="{{false}}" type="list" scroll-y style="height:{{savedProfiles.length*76}}px;max-height:30vh">
+         <view wx:for="{{savedProfiles}}" wx:key="id" class="row accountRow surface" mark:ink="accountRow:16" bindtap="useAccount" data-id="{{item.id}}">
+           <image class="avatar" mode="aspectFill" src="{{item.avatar||'/assets/logo.png'}}"/>
+           <view class="grow"><view class="strong">{{item.name}}</view><text class="bodyMedium muted">{{item.name===item.id?'登录':item.id}}</text></view>
+           <image class="icon hit" src="/assets/{{dark?'night/':''}}DeleteOutline.svg" catchtap="forgetAccount" data-id="{{item.id}}" aria-label="删除已保存的学号"/>
+         </view>
+       </scroll-view>
+       <view mark:ink="action:0" class="action" bindtap="go" data-name="登录">添加账号</view>
+       <view mark:ink="action:0" wx:if="{{demo}}" class="action" bindtap="exitDemo">退出演示</view>
+       <view mark:ink="action:0" wx:elif="{{user}}" class="action danger" bindtap="logout">退出登录</view>
+      </block>
+      <block wx:elif="{{sheet==='修改昵称'}}">
+        <text class="muted bodyMedium nickAccount">{{user}}</text><view class="labelLarge">昵称</view>
+        <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f22'}}" value="{{nickDraft}}" bindinput="editNick" bindconfirm="saveNick" maxlength="24" class="fieldBox {{focusedInput==='f22'?'fieldActive':''}}" placeholder="填写昵称"/>
+        <text class="bodySmall muted">留空恢复默认名称 · {{nickDraft.length}}/24</text>
+        <view mark:ink="pillAction:99" class="center pillAction nickSave" style="background:{{accent}}" bindtap="saveNick">保存</view>
+      </block>
+      <block wx:elif="{{sheet==='喜欢的颜色'}}">
+        <view class="tonePreview" style="background:{{preview}}" aria-label="颜色预览"/>
+        <scroll-view type="list" id="colorDraftList" mark:sheetlist="colorDraftList" bindscroll="sheetScroll" scroll-y="{{!sheetDragging}}" enhanced show-scrollbar="{{false}}" bounces="{{false}}" style="height:{{validColor?334:360}}px;max-height:56vh"><view>
+        <view class="tone" mark:control="true" id="tone" aria-label="饱和度和亮度" style="background-color:{{hueColor}}" bindtouchstart="tone" catchtouchmove="tone" bindtouchend="tone">
+          <view class="toneDim"/>
+          <view class="toneBounds"><view class="tonePoint" style="left:{{saturation*100}}%;top:{{(1-brightness)*100}}%"/></view>
+        </view>
+        <view class="hueTrack">
+          <slider mark:control="true" class="hueSlider" aria-label="色相" block-size="22" block-color="{{accent}}" backgroundColor="transparent" activeColor="transparent" min="0" max="360" value="{{hue}}" bindchanging="hueChange" bindchange="hueChange"/>
+        </view>
+        <text class="labelLarge">颜色值</text>
+        <view class="row"><input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f21'}}" value="{{hex}}" class="fieldBox grow {{focusedInput==='f21'?'fieldActive':''}}" bindinput="setHex" maxlength="-1" style="{{validColor?'':'border-color:var(--error)'}}" placeholder="RRGGBB 或 AARRGGBB" confirm-type="done"/></view>
+        <text wx:if="{{!validColor}}" class="bodySmall" style="color:{{'var(--error)'}}">请输入 6 位或 8 位十六进制颜色值</text>
+        </view></scroll-view>
+        <view class="row panelButtons"><text class="plainAction" bindtap="resetColor" style="color:{{primaryText}}">恢复默认</text><view mark:ink="pillAction:99" class="center pillAction" aria-disabled="{{!validColor}}" style="background:{{validColor?accent:'var(--onSurface)'}};opacity:{{validColor?1:0.38}};{{validColor?'':'color:var(--surface);pointer-events:none'}}" bindtap="applyColor">保存</view></view>
+      </block>
+      <block wx:elif="{{sheet==='修改课程信息'}}">
+       <scroll-view id="sheetList299" mark:sheetlist="sheetList299" bindscroll="sheetScroll" show-scrollbar="{{false}}" scroll-y="{{!sheetDragging}}" type="list" style="height:{{(canRestore?450:406)+(roomPreview!==draft.room?20:0)}}px;max-height:56vh" enhanced bounces="{{false}}">
+        <view class="labelLarge">课程名称</view><textarea mark:control="true" style="width:100%;height:56px;padding:14px 16px" maxlength="-1" bindfocus="focusField" bindblur="blurField" data-focus="{{'f20'}}"  class="fieldBox {{focusedInput==='f20'?'fieldActive':''}}" placeholder="输入课程名称或常用简称" value="{{draft.title}}" data-k="title" bindinput="editText"></textarea>
+        <view class="bodySmall editHint {{invalidName?'danger':'muted'}}">{{invalidName?'课程名称不能为空':'可填写常用简称'}}</view>
+        <view class="labelLarge">教室</view><input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f19'}}" class="fieldBox {{focusedInput==='f19'?'fieldActive':''}}" maxlength="-1" value="{{draft.room}}" data-k="room" bindinput="editText" placeholder="例如：实验楼 A301"/><view class="bodySmall muted editHint" wx:if="{{roomPreview!==draft.room}}">显示为：{{roomPreview}}</view>
+        <view class="labelLarge">课程备注</view><textarea mark:control="true" style="height:100px;width:100%;padding:12px 16px" bindfocus="focusField" bindblur="blurField" data-focus="{{'f18'}}"  class="fieldBox {{focusedInput==='f18'?'fieldActive':''}}" value="{{draft.note}}" data-k="note" bindinput="editText" placeholder="添加需要记住的事项" maxlength="-1"></textarea>
+        <view class="bodySmall muted">仅保存到本机，刷新课表后仍保留。</view>
+        <view mark:ink="plainAction:8" wx:if="{{canRestore}}" class="plainAction" style="color:{{primaryText}}" bindtap="restoreInfo">恢复教务信息</view>
+       </scroll-view>
+       <view mark:ink="pillAction:99" class="center pillAction" aria-disabled="{{invalidName}}" style="margin-top:20px;{{invalidName?'background:var(--surfaceContainerHighest);color:var(--onSurfaceVariant)':'background:'+accent}}" bindtap="saveInfo">保存</view>
+      </block>
+      <block wx:elif="{{sheet==='课表备注'}}">
+        <scroll-view id="sheetList310" mark:sheetlist="sheetList310" bindscroll="sheetScroll" show-scrollbar="{{false}}" enhanced bounces="{{false}}" wx:if="{{timetableNote.length>120}}" type="list" scroll-y="{{!sheetDragging}}" style="height:42vh"><text class="bodyLarge" user-select>{{timetableNote}}</text></scroll-view>
+        <text wx:else class="bodyLarge" style="margin-bottom:9px" user-select>{{timetableNote||'暂无备注'}}</text>
+      </block>
+      <block wx:else>
+        <scroll-view id="sheetList314" mark:sheetlist="sheetList314" bindscroll="sheetScroll" show-scrollbar="{{false}}" wx:if="{{detailLimit}}" scroll-y="{{!sheetDragging}}" type="list" style="height:{{detailLimit}}px" enhanced bounces="{{false}}"><template is="lessonCards" data="{{details,sharedTime,accent,dark,primaryText,colors}}"/></scroll-view>
+        <block wx:else><template is="lessonCards" data="{{details,sharedTime,accent,dark,primaryText,colors}}"/></block>
+      </block>
+    </view>
+  </view>
+  <template wx:if="{{prompt}}" is="materialPrompt" data="{{prompt,accent,dark,primaryText}}"/>
+ <template wx:if="{{!wave.local}}" is="touchRipple" data="{{wave,layer:prompt?'prompt':dateDialog?'dateDialog':avatarDialog?'avatarDialog':sheet||'page'}}"/>
+ <page-container wx:if="{{!rearmingBack&&(prompt||dateDialog||avatarDialog||sheet)}}" show="{{true}}" overlay="{{false}}" duration="{{0}}" bindafterleave="nativeBack" custom-style="height:0;background:transparent;"/>
+</view>

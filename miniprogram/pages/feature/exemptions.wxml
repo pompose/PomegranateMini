@@ -1,0 +1,28 @@
+<import src="../../header.wxml"/>
+<view class="applicationList">
+  <view class="empty" wx:if="{{loading&&!list.length}}"><pom-loading color="{{primaryText}}"/></view>
+  <view class="empty" wx:elif="{{!list.length&&!error}}">{{exemptionDeleted?'本学期的免听申请缓存已删除，点击刷新可重新获取。':exemptionCount?'没有匹配的记录':'本学期暂无免听申请记录'}}</view>
+  <view wx:for="{{list}}" wx:key="identity" class="surface applicationCard applicationCard{{index}}" mark:local="applicationCard{{index}}" data-i="{{index}}" bindtap="expandExemption" aria-expanded="{{item.expanded}}">
+    <view class="row">
+      <text class="heading grow">{{item.title}}</text>
+      <text wx:if="{{item.value}}" class="labelMedium applicationBadge {{item.value==='审核中'?'pending':item.value==='审核通过'?'approved':item.value==='未通过'?'rejected':''}}">{{item.value}}</text>
+      <image class="applicationChevron {{item.expanded?'openChevron':''}}" src="/assets/{{dark?'night/':''}}ExpandMore.svg" aria-label="{{item.expanded?'收起课程信息':'展开课程信息'}}"/>
+    </view>
+    <view wx:if="{{item.detail}}" class="bodySmall muted applicationLine">{{item.detail}}</view>
+    <view class="applicationBody">
+      <view id="summary{{index}}" class="applicationSummary" style="opacity:{{item.expanded||item.closing?0:1}}" aria-hidden="{{item.expanded||item.closing}}">
+        <view wx:if="{{item.application.reason}}" class="bodyMedium applicationLine shortReason">申请原因：{{item.application.reason}}</view>
+      </view>
+      <view class="applicationReveal" style="height:{{item.expanded&&item.extraHeight?item.extraHeight:0}}px"/>
+      <view wx:if="{{item.expanded||item.closing}}" id="full{{index}}" class="applicationFull" aria-hidden="{{!item.expanded}}">
+       <view wx:if="{{item.application.reason}}" class="bodyMedium applicationLine">申请原因：{{item.application.reason}}</view>
+       <view class="applicationInfo muted">
+        <view wx:if="{{item.department}}" class="labelLarge">{{item.department}}</view>
+        <view wx:if="{{item.code}}" class="bodySmall">课程编号 {{item.code}}</view>
+        <view class="bodySmall">{{item.more}}</view>
+       </view>
+      </view>
+    </view>
+    <template wx:if="{{wave.local==='applicationCard'+index}}" is="localRipple" data="{{wave}}"/>
+  </view>
+</view>

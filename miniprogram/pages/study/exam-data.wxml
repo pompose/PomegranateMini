@@ -1,0 +1,45 @@
+<block wx:if="{{sheet==='学期与考试安排'}}">
+  <view class="row examImportRow">
+    <text class="grow bodyMedium muted">考试安排以教务系统为准。</text>
+    <view mark:ink="schoolImport:24" class="row labelLarge schoolImport" style="color:{{primaryText}}" bindtap="importExams"><view class="schoolFolder"/>导入考试时间</view>
+  </view>
+  <view class="row examCheck bodyMedium" bindtap="toggleImports" aria-role="checkbox" aria-checked="{{showImports}}">
+    <view class="icon"><pom-icon name="{{showImports?'CheckBoxRounded':'CheckBoxOutlineBlankRounded'}}" tint="{{primaryText}}"/></view>有教务考试时也显示预排
+  </view>
+  <view wx:for="{{examSaved}}" wx:key="term" wx:for-item="saved" class="examSource surface">
+    <view class="row examSourceLine" bindtap="changeExamTerm" data-term="{{saved.term}}" mark:ink="examSourceLine:12">
+      <text class="grow heading" style="color:{{term===saved.term?primaryText:colors.onSurface}}">{{saved.term}}</text>
+      <text wx:if="{{term===saved.term}}" class="labelMedium" style="color:{{primaryText}}">已选学期</text>
+      <view wx:else class="icon"><pom-icon name="ChevronRight" tint="{{colors.onSurfaceVariant}}"/></view>
+    </view>
+    <view class="row examSourceLine" wx:for="{{saved.sources}}" wx:key="kind" bindtap="changeExamTerm" data-term="{{saved.term}}" data-kind="{{item.kind}}">
+      <text class="grow bodyMedium">{{item.kind==='预排'?'文件导入':item.kind==='教务'?'教务系统':'手动添加'}} · {{item.count}}{{item.kind==='预排'?' 条记录':' 场考试'}}</text>
+      <view class="schoolTool center" catchtap="deleteExams" data-term="{{saved.term}}" data-kind="{{item.kind}}" aria-label="删除{{item.kind}}记录"><image class="icon" src="/assets/{{dark?'night/':''}}DeleteOutline.svg"/></view>
+    </view>
+  </view>
+</block>
+<block wx:elif="{{sheet==='集中考试安排'}}">
+  <view class="heading">{{term}} · 共 {{examFileCount}} 条记录</view>
+  <view class="bodyMedium muted fact">{{examHasCourses?'已按个人课表自动匹配，可调整考试场次。':'可查看全部考试，勾选需要加入个人倒计时的场次。'}}</view>
+  <input class="fieldBox" mark:control="true" value="{{examQuery}}" bindinput="queryOptions" placeholder="搜索课程、编号、教师或教学班"/>
+  <view wx:if="{{examHasCourses}}" class="row examCheck bodyMedium" bindtap="toggleOnly" aria-role="checkbox" aria-checked="{{examOnly}}">
+    <view class="icon"><pom-icon name="{{examOnly?'CheckBoxRounded':'CheckBoxOutlineBlankRounded'}}" tint="{{primaryText}}"/></view>仅显示课表内课程
+  </view>
+  <view wx:if="{{!examOptionCount}}" class="center bodyMedium muted examCheck">{{examOnly&&!examQuery?'当前课表没有匹配的课程':'没有匹配的记录'}}</view>
+  <view wx:for="{{examOptions}}" wx:key="row" class="examSource surface" mark:ink="examSource:16" data-i="{{index}}" bindtap="chooseOption" aria-role="checkbox" aria-checked="{{item.selected&&!item.published}}">
+    <view class="row examSourceLine">
+      <text class="grow heading">{{item.title}}</text>
+      <view wx:if="{{!item.published}}" class="icon"><pom-icon name="{{item.selected?'CheckBoxRounded':'CheckBoxOutlineBlankRounded'}}" tint="{{primaryText}}"/></view>
+    </view>
+    <view class="bodyMedium" style="color:{{primaryText}}">{{item.exam.date}}　{{item.exam.from}}–{{item.exam.to}}</view>
+    <view class="bodySmall muted fact">{{item.exam.id}}　{{item.department}}</view>
+    <text class="bodySmall muted" user-select>{{item.detail}}</text>
+    <view wx:if="{{item.published||item.review}}" class="labelMedium fact" style="color:{{colors.tertiary}}">{{item.published?'教务已公布，无需导入':'请核对教师和教学班后选择场次'}}</view>
+  </view>
+</block>
+<block wx:elif="{{sheet==='手动添加'}}">
+  <view wx:for="{{manualList}}" wx:key="index" class="examSource surface" data-i="{{index}}" bindtap="viewManual">
+    <view class="heading">{{item.title}}</view>
+    <view class="bodyMedium fact muted">{{item.exam.date}}　{{item.exam.from}}–{{item.exam.to}}</view>
+  </view>
+</block>

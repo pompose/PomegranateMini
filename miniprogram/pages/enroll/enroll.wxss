@@ -1,0 +1,194 @@
+@import "./panel.wxss";
+@import "./credits.wxss";
+@import "./timetable.wxss";
+.enrollDivider { height: 1px; flex-shrink: 0; background: var(--outlineVariant); }
+.selectAll { min-width: 60px; height: 40px; }
+.courseQuery { padding: 12px 16px 8px; flex-shrink: 0; }
+.courseQuery.querySelect { padding: 10px 16px 0; }
+.courseQuery .searchBox { margin: 0; padding: 0 12px; }
+.courseQuery .filterLaunch { margin: 0 0 0 12px; }
+.categoryStrip { height: 48px; }
+.courseCategories { height: 48px; padding: 0; }
+.edgeGap { width: 16px; flex-shrink: 0; }
+.activeFilters { padding: 0 16px 6px; }
+.roundStack { padding: 16px 16px 6px; }
+.courseStack { padding: 16px 16px 8px; }
+.scopeTitle { margin-bottom: 8px; }
+.check { padding: 12px; flex-shrink: 0; }
+.categoryChip {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.courseMeta {
+  margin-top: 2px;
+}
+.quick {
+  min-width: 40px;
+  padding: 0 12px;
+  height: 40px;
+  border-radius: 20px;
+  margin-left: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dropAction {
+  background: var(--errorContainer);
+  color: var(--onErrorContainer);
+}
+.dark .dropAction {
+  background: var(--errorContainer);
+  color: var(--onErrorContainer);
+}
+.star {
+  flex-shrink: 0;
+}
+.confirmScrim {
+  align-items: center;
+}
+.confirmBox {
+  width: 88%;
+  max-width: 480px;
+  padding: 20px 24px;
+  border-radius: 28px;
+}
+.courseCard {
+  margin-bottom: 8px;
+  padding: 6px 10px 6px 14px;
+  position: relative;
+  overflow: hidden;
+  border: .5px solid var(--outlineVariant);
+  border-radius: 16px;
+  transition: background-color 160ms ease-out, transform 110ms ease-out;
+}
+.coursePressed { transform: scale(0.98); }
+.favCard {
+  padding-left: 23px;
+}
+.favoriteCorner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 4px 3px 2px 5px;
+  border-bottom-right-radius: 10px;
+  background: var(--tertiary);
+}
+.tinyStar {
+  width: 12px;
+  height: 12px;
+}
+.queuedCard,
+.scheduleSummary {
+  background: var(--secondaryContainer);
+}
+.dark .queuedCard,
+.dark .scheduleSummary {
+  background: var(--secondaryContainer);
+}
+.flowing {
+  flex-wrap: wrap;
+}
+.flowing text {
+  margin-right: 8px;
+}
+.creditBadge {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  padding: 2px 6px;
+  background: var(--tertiaryContainer);
+  color: var(--onTertiaryContainer);
+  border-radius: 8px;
+}
+.dark .creditBadge {
+  background: var(--tertiaryContainer);
+  color: var(--onTertiaryContainer);
+}
+.scrim.confirmScrim .confirmBox {
+  align-self: center;
+  max-width: 560px;
+  width: 88%;
+  padding: 24px;
+  border-radius: 28px;
+}
+.panel {
+  padding-left: 24px;
+  padding-right: 24px;
+}
+.panelHeader {
+  min-height: 28px;
+  margin-bottom: 16px;
+}
+.detailTitle {
+  font-size: 24px;
+  line-height: 32px;
+  margin-bottom: 6px;
+}
+.scheduleSummary {
+  padding: 16px;
+  margin: 18px 0;
+  border-radius: 16px;
+}
+.scheduleSummary .icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 10px;
+}
+.venue {
+  margin-top: 10px;
+}
+.infoLine {
+  margin: 12px 0;
+  display: flex;
+  flex-direction: row;
+}
+.metaLabel {
+  width: 32%;
+  flex-shrink: 0;
+}
+.detailButtons {
+  margin-top: 8px;
+}
+.instructions {
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.instructions .heading {
+  margin-bottom: 4px;
+}
+.preferenceTrack {
+  margin-left: 12px;
+  width: 50px;
+  height: 30px;
+  border-radius: 18px;
+  background: var(--surfaceContainer);
+  border: 1px solid var(--outlineVariant);
+  flex-shrink: 0;
+}
+.preferenceThumb {
+  background: var(--outline);
+  width: 16px;
+  height: 16px;
+  border-radius: 12px;
+  margin-left: 7px;
+  transition: transform 0.18s ease;
+}
+.enabledTrack .preferenceThumb {
+  background: white;
+  transform: translateX(23px) scale(1.4);
+}
+.removalCard {
+  padding: 12px;
+  margin-top: 10px;
+}
+
+.dark .courseCard {
+  border-color: var(--outlineVariant);
+}
+.dark .favoriteCorner {
+  background: var(--tertiary);
+}
+.dark .preferenceTrack {
+  background: var(--surfaceContainerHighest);
+  border-color: var(--outline);
+}
+.enrollState { height: 100%; padding: 24px; box-sizing: border-box; text-align: center; }

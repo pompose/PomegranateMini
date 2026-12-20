@@ -1,0 +1,5 @@
+<web-view wx:if="{{url&&!failed}}" src="{{url}}" binderror="loadFailed"/>
+<view wx:elif="{{failed}}" style="padding:24px">
+  <view class="heading">{{url?'微信暂时无法打开原文':'原文链接无效'}}</view>
+  <button wx:if="{{url}}" bindtap="copyLink">复制链接</button>
+</view>

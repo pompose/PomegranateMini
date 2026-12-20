@@ -1,0 +1,32 @@
+<view wx:if="{{title==='WebVPN'||title==='一卡通登录'}}" class="loginForm">
+  <view class="bodyMedium muted">{{title==='WebVPN'?'使用学校统一认证连接校园网':'使用学校统一认证查询宿舍水电'}}。密码和验证码不会保存。</view>
+  <block wx:if="{{auth.stage==='password'}}">
+    <view class="labelLarge muted">学号</view>
+    <input class="fieldBox" type="number" maxlength="11" value="{{user}}" disabled="{{loading}}" placeholder="输入学号" data-k="portalUser" bindinput="field"/>
+    <view class="labelLarge muted">统一认证密码</view>
+    <view class="row fieldBox">
+      <input wx:for="{{[passwordVersion]}}" wx:key="*this" class="grow" password="{{!showPassword}}" data-k="portalPassword" disabled="{{loading}}" bindinput="field" placeholder="输入统一认证密码" bindconfirm="portalSubmit"/>
+      <image class="icon hit" bindtap="reveal" aria-label="{{showPassword?'隐藏密码':'显示密码'}}" src="/assets/{{dark?'night/':''}}{{showPassword?'VisibilityOff':'Visibility'}}.svg"/>
+    </view>
+  </block>
+  <block wx:else>
+    <view class="row"><text class="grow labelLarge">{{user}}</text><text class="plainAction" style="color:{{primaryText}}" bindtap="resetPortal">重新登录</text></view>
+    <picker wx:if="{{auth.stage==='verify'}}" range="{{auth.options}}" disabled="{{loading}}" bindchange="portalMethod">
+      <view class="row fieldBox"><text class="grow">{{auth.method||'选择验证方式'}}</text><image class="icon" src="/assets/{{dark?'night/':''}}ChevronRight.svg"/></view>
+    </picker>
+    <view wx:if="{{auth.method||auth.captcha}}" class="row fieldBox loginCode">
+      <view wx:if="{{auth.captcha}}" class="captcha" bindtap="portalSubmit" data-op="refresh" aria-label="刷新验证码"><image src="{{auth.captcha}}" mode="aspectFit"/></view>
+      <input class="grow" wx:for="{{[auth.method+auth.stage]}}" wx:key="*this" disabled="{{loading}}" value="{{codeValue}}" data-k="portalCode" bindinput="field" maxlength="{{auth.method==='OTP'?6:64}}" placeholder="{{auth.method==='密保问题'?'输入密保答案':'输入验证码'}}" bindconfirm="portalSubmit"/>
+      <text wx:if="{{auth.canSend}}" class="plainAction" style="color:{{primaryText}}" data-op="send" bindtap="portalSubmit">发送验证码</text>
+    </view>
+    <view wx:if="{{auth.method==='OTP'}}" class="plainAction" bindtap="pickPortalCode" style="color:{{primaryText}}">选择已保存的 OTP 账户</view>
+  </block>
+  <view wx:if="{{title==='WebVPN'&&auth.stage==='password'}}" class="row rememberId bodyMedium" aria-role="checkbox" aria-checked="{{rememberVpn}}" bindtap="toggleRememberVpn">
+    <view class="icon"><pom-icon name="{{rememberVpn?'CheckBoxRounded':'CheckBoxOutlineBlankRounded'}}" tint="{{primaryText}}"/></view>在本机加密保存 WebVPN 会话
+  </view>
+  <view wx:if="{{portalError}}" class="error">{{portalError}}</view>
+  <view class="cta center labelLarge {{loading?'loginBusy':''}}" bindtap="portalSubmit" style="background:{{accent}};color:{{onPrimary}}">
+    <pom-loading wx:if="{{loading}}" size="{{24}}" color="{{onPrimary}}"/>{{loading?'正在认证':auth.stage==='password'?'登录':'验证'}}
+  </view>
+  <view wx:if="{{title==='一卡通登录'&&connection!==1}}" class="plainAction" bindtap="go" data-name="WebVPN" style="color:{{primaryText}}">{{vpnAccount?'切换 WebVPN 账号':'登录 WebVPN'}}</view>
+</view>

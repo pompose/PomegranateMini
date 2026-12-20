@@ -1,0 +1,44 @@
+<view class="scrim" bindtap="back">
+ <view class="panel schoolFilterPanel" catchtap="noop" bindtouchstart="sheetStart" bindtouchmove="sheetMove" bindtouchend="sheetEnd" bindtouchcancel="sheetCancel" style="padding-bottom:{{bottom+12}}px;{{sheetStyle}}">
+  <view class="grabber"/>
+  <scroll-view id="sheetList3" mark:sheetlist="sheetList3" bindscroll="sheetScroll" type="list" scroll-y="{{!sheetDragging}}" enhanced bounces="{{false}}" show-scrollbar="{{false}}" class="schoolFilterBody {{filterWidth<304?'smallSchoolBody':''}} {{draft.room&&draft.room===schoolHint.raw&&draft.room!==schoolHint.display?'hintBody':''}}">
+   <view class="schoolContent" style="padding-left:{{filterInset}}px;padding-right:{{filterInset}}px">
+    <view class="recordTitle">筛选课表</view>
+    <view wx:for="{{schoolFields}}" wx:key="key" class="schoolGroup">
+     <view class="labelLarge muted schoolLabel">{{item.title}}</view>
+     <view id="schoolField{{item.key}}" class="row fieldBox schoolField {{focusedInput==='school'+index?'fieldActive':''}}" style="{{focusedInput==='school'+index?'border-color:'+primaryText:''}}">
+      <input mark:control="true" class="grow" aria-label="{{item.title}}" placeholder="输入或选择{{item.title}}" value="{{draft[item.key]}}" data-k="{{item.key}}" data-focus="{{'school'+index}}" bindfocus="focusField" bindblur="blurField" bindinput="typeSchoolFilter"/>
+      <view wx:if="{{filterOptions[item.key].length>1}}" mark:ink="schoolChevron:99" class="center schoolChevron" data-k="{{item.key}}" data-label="{{item.title}}" bindtap="openSchoolMenu" aria-label="选择{{item.title}}"><image class="icon" src="/assets/{{dark?'night/':''}}ExpandMore.svg"/></view>
+     </view>
+     <view wx:if="{{item.key==='room'&&draft.room&&draft.room===schoolHint.raw&&draft.room!==schoolHint.display}}" class="bodySmall muted schoolLabel">显示为：{{schoolHint.display}}</view>
+    </view>
+    <view class="row schoolGroup"><text class="labelLarge grow">星期</text><text wx:if="{{!draft.day}}" class="labelMedium muted">不限</text></view>
+    <view class="row schoolFilterGrid">
+     <view class="center schoolSlot" wx:for="{{weekdays}}" wx:key="*this" style="width:{{filterWidth>=304?14.285:25}}%">
+      <view class="center schoolFilterOption schoolDay labelMedium" mark:ink="schoolFilterOption:99" data-k="day" data-i="{{index+1}}" aria-label="{{days[index+1]}}" style="{{draft.day===index+1?'background:'+primaryText+';color:'+onPrimary:''}}" bindtap="toggleSchoolOption">{{item}}</view>
+     </view>
+    </view>
+    <view class="row schoolGroup"><text class="labelLarge grow">节次</text><text wx:if="{{!draft.period}}" class="labelMedium muted">不限</text></view>
+    <view class="row schoolFilterGrid">
+     <view class="center schoolSlot" wx:for="{{periods}}" wx:key="*this" wx:if="{{index}}" style="width:{{filterWidth>=288?16.666:filterWidth>=160?33.33:50}}%">
+      <view class="center schoolFilterOption labelMedium" mark:ink="schoolFilterOption:12" data-k="period" data-i="{{index}}" aria-label="{{item}} 节" style="{{draft.period===index?'background:'+primaryText+';color:'+onPrimary:''}}" bindtap="toggleSchoolOption">{{item}}</view>
+     </view>
+    </view>
+    <view class="row schoolGroup"><text class="labelLarge grow">周次</text>
+     <view id="schoolFieldweek" class="row chip schoolWeek" mark:ink="chip:8" data-k="week" bindtap="openSchoolMenu">{{draft.week?weeks[draft.week]:'不限周次'}}<image class="chipArrow" src="/assets/{{dark?'night/':''}}ExpandMore.svg"/></view>
+    </view>
+   </view>
+  </scroll-view>
+  <view class="row schoolActions" style="padding-left:{{filterInset}}px;padding-right:{{filterInset}}px">
+   <view class="center pillAction schoolReset" mark:ink="pillAction:99" bindtap="clearDraft">重置</view>
+   <view class="center grow pillAction" mark:ink="pillAction:99" bindtap="saveDraft" style="background:{{primaryText}};color:{{onPrimary}}">应用筛选</view>
+  </view>
+ </view>
+</view>
+<view wx:if="{{schoolMenu}}" class="schoolMenuMask" catchtap="hideSchoolMenu">
+ <scroll-view type="list" scroll-y enhanced bounces="{{false}}" show-scrollbar="{{false}}" class="dropdown schoolMenu" catchtap="noop" style="left:{{schoolMenu.left}}px;top:{{schoolMenu.top}}px;width:{{schoolMenu.width}}px;height:{{schoolMenu.height}}px">
+  <view class="menuInset">
+   <view wx:for="{{schoolMenu.items}}" wx:key="value" class="row schoolChoice" mark:ink="schoolChoice:0" data-i="{{index}}" catchtap="chooseSchoolOption">{{item.label}}</view>
+  </view>
+ </scroll-view>
+</view>

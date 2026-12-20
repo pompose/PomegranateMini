@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="48" viewBox="0 0 156 48">
+  <title>vConsole 调试悬浮按钮示意</title>
+  <rect width="156" height="48" rx="8" fill="#04be02"/>
+  <text x="78" y="33" fill="white" font-family="Arial, sans-serif" font-size="27" text-anchor="middle">vConsole</text>
+</svg>

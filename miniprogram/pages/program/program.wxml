@@ -1,0 +1,72 @@
+<import src="../../header.wxml"/>
+<template name="programTable">
+ <view class="matrix" style="width:{{table.width>readerWidth?table.width:readerWidth}}px;height:{{table.height+1}}px;transform:scale({{scale}})">
+  <view wx:for="{{table.boxes}}" wx:key="index" class="cell {{item.header?'tableHead':''}} {{item.bold?'docBold':''}}" style="left:{{item.left}}%;width:{{item.width}}%;top:{{item.top}}px;height:{{item.height}}px;text-align:{{item.align}}"><text class="{{item.singleLine?'singleLine':''}}" user-select>{{item.text}}</text></view>
+ </view>
+</template>
+<view mark:layer="{{prompt?'prompt':menuIndex>=0?'menu'+menuIndex:compare?'compare':'page'}}" bindtouchstart="beginWave" bindtouchmove="moveWave" bindtouchend="endWave" bindtouchcancel="stopWave" class="root {{layerTransition}} {{dark?'dark':''}}" style="{{themeStyle}}padding-top:{{top}}px">
+ <include src="../../header.wxml"/>
+ <view wx:if="{{wide&&docs[0].length&&docs[1].length&&!editing}}" class="row compareActions" style="height:40px;top:{{barTop}}px;right:{{capWidth+54}}px;color:{{accent}}">
+  <text wx:if="{{compare}}" class="plainAction" bindtap="edit">修改筛选</text>
+  <text class="plainAction" bindtap="action" data-label="左右对照">{{compare?'退出对照':'左右对照'}}</text>
+ </view>
+ <block wx:if="{{!compare}}"><include src="../../switcher.wxml"/></block>
+ <template wx:if="{{compare||current===0}}" is="syncStamp" data="{{syncText,syncVisible,pulling}}"/>
+ <template wx:if="{{!compare}}" is="toolbarShadow"/>
+ <view class="statusText bodyMedium" wx:if="{{loading&&!pulling&&!syncVisible||error}}"><block wx:if="{{loading&&!pulling&&!syncVisible}}"><pom-loading size="{{24}}" color="{{primaryText}}"/></block><text wx:elif="{{error}}">{{error}}</text><text wx:if="{{login}}" bindtap="login" style="color:{{primaryText}}">　登录</text><text wx:elif="{{error}}" bindtap="action" data-label="刷新" style="color:{{primaryText}}">　重试</text></view>
+ <template wx:if="{{pullVisible}}" is="pullIndicator" data="{{pullOffset,pullRunning,pullMoving,pullContainer,pullInk}}"/>
+ <view class="grow programStage">
+ <view class="filterLayer {{filtersHidden&&!editing?'filtersHidden':''}}" wx:if="{{current===1&&!compare&&!login&&options[0].length}}">
+ <view class="filters {{compactFilters?'':'row'}}">
+  <view wx:for="{{[0,1]}}" wx:for-item="group" wx:key="*this" class="row {{compactFilters?'':'grow'}}">
+   <view mark:ink="filter:24" wx:for="{{group?[2]:[0,1]}}" wx:key="*this" class="row filter {{item===0?'grade':'grow'}}" id="filter{{item}}" data-i="{{item}}" bindtap="menu" hover-class="pressed" style="color:{{accent}};opacity:{{options[item].length?1:0.38}}">
+    <view class="grow"><text class="filterLabel">{{filters[item]}}</text><view class="labelLarge filterValue">{{item===2&&loading&&editing?'正在加载专业':indexes[item]>=0&&options[item][indexes[item]]?options[item][indexes[item]].label:'请选择'}}</view></view>
+    <image class="arrow" src="/assets/{{dark?'night/':''}}ExpandMore.svg"/>
+   </view>
+   <view wx:if="{{group}}" class="center labelLarge query" aria-disabled="{{loading||indexes[2]<0||!options[2].length}}" bindtap="submit" hover-class="pressed" style="{{loading||indexes[2]<0||!options[2].length?'background:'+colors.surfaceContainerHighest+';color:'+colors.onSurfaceVariant:'background:'+accent}}">查询</view>
+  </view>
+ </view>
+ </view>
+ <!-- AcademicProgramScreen uses scrollToPage with userScrollEnabled=false. Tables own horizontal drags. -->
+ <view wx:if="{{editing&&!loading&&!error}}" class="center grow editingState" style="margin-top:{{options[0].length?filterInset:0}}px">{{!options[0].length||!options[1].length?'教务系统暂无可用的查询选项':indexes[0]>=0&&indexes[1]>=0&&!options[2].length?'当前条件下暂无专业':'选好年级、院系和专业后查询培养方案'}}</view>
+ <view wx:elif="{{!editing}}" class="row grow panes">
+  <block wx:for="{{docs}}" wx:for-item="doc" wx:for-index="pane" wx:key="pane">
+  <view wx:if="{{compare||pane===current}}" class="grow pane {{compare&&pane===1?'divider':''}}">
+   <text wx:if="{{compare}}" class="labelLarge paneLabel">{{tabs[pane]}}</text>
+   <scroll-view show-scrollbar="{{false}}" class="grow reader" scroll-y="{{!pullMoving}}" type="list" data-pane="{{pane}}" bindscroll="read" scroll-top="{{positions[pane]}}" scroll-with-animation id="refresh{{pane}}" bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel" data-refresh="{{pane===0&&!compare}}" enhanced bounces="{{false}}">
+   <view wx:if="{{pane===1&&!compare&&!login&&options[0].length}}" style="height:{{filterInset}}px;flex-shrink:0" aria-hidden="true"/>
+   <view wx:if="{{!doc.length&&!loading&&!error}}" class="center listState">暂无培养方案</view>
+   <view wx:if="{{doc.length}}" aria-hidden="true" style="height:8px;flex-shrink:0"/>
+   <view wx:for="{{doc}}" wx:key="index" class="part">
+    <view wx:if="{{item.heading}}" class="{{item.level===1||(!item.level&&index===0)?'recordTitle':'sectionTitle'}}" style="text-align:{{item.align||(index===0?'center':'left')}}">{{item.heading}}</view>
+    <image wx:if="{{item.picture}}" mode="widthFix" style="max-width:100%;width:{{item.width?item.width+'px':'100%'}}" src="{{item.picture}}" data-url="{{item.pictureLink}}" data-picture="{{item.picture}}" bindtap="programPicture"/>
+    <text wx:if="{{item.runs}}" user-select class="programBody" style="text-align:{{item.align}}"><text wx:for="{{item.runs}}" wx:for-item="run" wx:key="index" class="{{run.style}}" style="{{run.url?'color:'+primaryText+';text-decoration:underline':''}}" bindtap="programLink" data-url="{{run.url}}">{{run.text}}</text></text>
+    <block wx:elif="{{item.subtitle}}"><view class="bodyLarge docSubtitle">{{item.subtitle}}</view><view class="programBody">{{item.body}}</view></block>
+    <text wx:elif="{{item.body}}" user-select class="{{index===0?'bodyMedium muted':'programBody'}}">{{item.body}}</text>
+    <block wx:if="{{item.table}}">
+     <view wx:if="{{item.wide}}" class="row fitRow"><view mark:ink="fitButton:99" class="center fitButton {{fitted[pane]?'fitActive':''}}" bindtap="fit" data-pane="{{pane}}">{{fitted[pane]?'恢复原宽':'适宽'}}</view></view>
+     <view wx:if="{{item.wide&&fitted[pane]&&item.width>readerWidth}}" class="fitFrame" style="height:{{(item.height+1)*readerWidth/item.width}}px">
+      <template is="programTable" data="{{table:item,readerWidth,scale:readerWidth/item.width}}"/>
+     </view>
+     <scroll-view show-scrollbar="{{false}}" wx:else scroll-x="{{item.width>readerWidth}}" type="list" enhanced bounces="{{false}}" style="height:{{item.height+1}}px">
+      <template is="programTable" data="{{table:item,readerWidth,scale:1}}"/>
+     </scroll-view>
+    </block>
+   </view>
+    <view wx:if="{{doc.length}}" aria-hidden="true" style="height:{{bottom+8}}px;flex-shrink:0"/>
+   </scroll-view>
+   <view aria-hidden="{{!(showTop[pane])}}" class="center backTopTarget inPane {{(showTop[pane])?'topVisible':''}}" style="bottom:{{bottom+12}}px" data-pane="{{pane}}" bindtap="toTop" aria-label="回到顶部"><template is="backToTopIcon" data="{{dark,colors}}"/></view>
+  </view>
+  </block>
+ </view>
+ </view>
+ <view wx:if="{{menuIndex>=0}}" class="menuOverlay" catchtap="closeMenu">
+  <scroll-view type="list" scroll-y enhanced bounces="{{false}}" show-scrollbar="{{false}}" catchtap="noop" class="anchoredMenu" style="transform-origin:{{menuOrigin}}px {{menuAbove?'100%':'0%'}};top:{{menuTop}}px;left:{{menuLeft}}px;width:{{menuWidth}}px;height:{{menuHeight}}px">
+   <view style="height:8px"/>
+   <view wx:for="{{options[menuIndex]}}" wx:key="value" mark:ink="choice:0" class="row choice bodyLarge" data-i="{{index}}" catchtap="choose" aria-role="menuitem" aria-selected="{{indexes[menuIndex]===index}}"><text>{{item.label}}</text></view>
+   <view style="height:8px"/>
+  </scroll-view>
+ </view>
+ <template is="touchRipple" data="{{wave,layer:prompt?'prompt':menuIndex>=0?'menu'+menuIndex:compare?'compare':'page'}}"/>
+ <page-container wx:if="{{!rearmingBack&&(menuIndex>=0||compare)}}" show="{{true}}" overlay="{{false}}" duration="{{0}}" bindafterleave="nativeBack" custom-style="height:0;background:transparent;"/>
+</view>

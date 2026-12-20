@@ -1,0 +1,16 @@
+.projectError {
+  padding: 24vh 20px 0;
+  text-align: center;
+}
+.projectError text {
+  display: block;
+  margin: 12px 0 24px;
+}
+.projectError button {
+  margin: 8px auto;
+  font-size: 15px;
+  color: var(--primary);
+  border-radius: 24px;
+}
+.projectError {height:100%;box-sizing:border-box}
+.projectError button {background:var(--surfaceContainerHigh)}

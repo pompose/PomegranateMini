@@ -1,0 +1,17 @@
+<view class="dropGrid">
+  <block wx:for="{{pane===current?list:previews[pane]}}" wx:key="index">
+    <view wx:if="{{item.firstOfDay}}" class="labelMedium muted dropDate">{{item.logDate}}</view>
+    <view class="dropCell" style="width:{{barSpace+capWidth>=682?50:100}}%">
+      <view mark:ink="dropCard:16" class="surface dropCard" data-i="{{index}}" bindtap="choose" hover-class="coursePressed" hover-start-time="0" aria-label="退课详情 {{item.short}}">
+        <view class="row">
+          <text class="heading grow">{{item.short}}</text>
+          <text wx:if="{{item.logClock}}" class="labelLarge dropClock" style="color:{{primaryText}}">{{item.logClock}}</text>
+        </view>
+        <view class="row dropInfo">
+          <text class="bodyMedium muted">{{item.teacher?item.teacher+' · ':''}}{{item.credits}} 学分</text>
+          <text wx:if="{{item.logType}}" class="labelLarge dropType">{{item.logType}}</text>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

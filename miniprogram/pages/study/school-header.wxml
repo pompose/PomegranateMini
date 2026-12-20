@@ -1,0 +1,37 @@
+<view class="row appBar compactBar schoolBar {{actionWidth===36?'denseActions':''}}" style="height:40px;top:{{barTop}}px;right:{{capWidth}}px">
+ <view mark:ink="barButton:99" class="center barButton backButton" aria-label="返回" bindtap="back"><image class="backIcon" src="/assets/{{dark?'night/':''}}ArrowBackIosNew{{dark?'Light':'Rounded'}}.svg"/></view>
+ <text class="grow barText" style="font-size:{{schoolBatch?batchTitleSize:22}}px">{{schoolBatch?'批量操作':labels[title]||title}}</text>
+ <block wx:if="{{schoolBatch}}">
+  <view class="center auditAction auditDanger labelLarge" style="opacity:{{removeCount?1:0.38}}" bindtap="reviewBatch" data-remove="{{true}}">移除</view>
+  <view class="center auditAction selectedChip labelLarge" style="opacity:{{addCount?1:0.38}}" bindtap="reviewBatch">蹭课</view>
+ </block>
+ <block wx:else>
+  <view wx:if="{{logged&&refreshable}}" mark:ink="barButton:99" class="center barButton" bindtap="startSchoolBatch" aria-label="批量操作"><image class="barIcon" src="/assets/{{dark?'night/':''}}CourseChecklist.svg"/></view>
+  <view wx:if="{{actionSlots<(logged&&refreshable?4:3)}}" mark:ink="barButton:99" class="center barButton" bindtap="schoolMore" aria-label="更多操作"><image class="barIcon" src="/assets/{{dark?'night/':''}}MoreVert.svg"/></view>
+  <block wx:else>
+   <view wx:for="{{schoolActions}}" wx:key="icon" mark:ink="barButton:99" class="center barButton" data-label="{{item.label}}" aria-label="{{item.label}}" bindtap="schoolAction"><image class="barIcon" src="/assets/{{dark?'night/':''}}{{item.icon}}.svg"/></view>
+  </block>
+ </block>
+</view>
+<view class="schoolQuery" style="padding-bottom:{{schoolSummary||logged&&barSpace+capWidth<420?0:8}}px">
+ <view class="row">
+  <view class="row searchBox grow {{focusedInput==='f27'?'fieldActive':''}}" style="{{focusedInput==='f27'?'border-color:'+primaryText:''}}">
+   <image class="icon" src="/assets/{{dark?'night/':''}}Search.svg"/>
+   <input bindfocus="focusField" bindblur="blurField" data-focus="f27" class="grow" value="{{word}}" bindinput="type" confirm-type="search" placeholder="搜索课程、教师或教室"/>
+   <image wx:if="{{word}}" class="icon hit" src="/assets/{{dark?'night/':''}}Close.svg" bindtap="reset"/>
+  </view>
+  <view wx:if="{{logged&&barSpace+capWidth>=420}}" mark:ink="auditChip:8" class="row chip auditChip {{onlyAudited?'selectedChip':''}}" bindtap="toggleAudited"><image wx:if="{{onlyAudited}}" class="mini" src="/assets/{{dark?'night/':''}}Check.svg"/>仅看已蹭</view>
+  <view mark:ink="filterLaunch:20" class="center filterLaunch" style="{{schoolSummary?'background:'+primaryText:''}}" data-label="筛选" bindtap="action" aria-label="筛选全校课表"><view class="icon"><pom-icon name="TuneRounded" tint="{{schoolSummary?colors.onPrimary:colors.onSurfaceVariant}}"/></view></view>
+ </view>
+ <view class="row schoolFilters" wx:if="{{schoolSummary||logged&&barSpace+capWidth<420}}">
+  <view wx:if="{{logged&&barSpace+capWidth<420}}" mark:ink="auditChip:8" class="row chip auditChip {{onlyAudited?'selectedChip':''}}" bindtap="toggleAudited"><image wx:if="{{onlyAudited}}" class="mini" src="/assets/{{dark?'night/':''}}Check.svg"/>仅看已蹭</view>
+  <block wx:if="{{schoolSummary}}">
+   <text class="grow labelLarge schoolSummary" style="color:{{primaryText}}" data-label="筛选" bindtap="action">{{schoolSummary}}</text>
+   <view class="center barButton" mark:ink="barButton:99" bindtap="clearSchool" aria-label="清除筛选"><image class="icon" src="/assets/{{dark?'night/':''}}Close.svg"/></view>
+  </block>
+ </view>
+ <view wx:if="{{schoolBatch}}" class="row schoolFilters">
+  <view class="grow"><view class="labelLarge">已选 {{pickedCourses}} 门 · {{addCount+removeCount}} 个课次</view><view class="bodySmall muted">点课程可细选课次，已蹭课次可移除。</view></view>
+  <text class="plainAction labelLarge" style="color:{{primaryText}}" bindtap="selectVisible">{{allVisible?'取消全选':'全选'}}</text>
+ </view>
+</view>

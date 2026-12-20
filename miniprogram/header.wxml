@@ -1,0 +1,65 @@
+<view class="row appBar {{bar.compact?'compactBar':''}}" style="height:40px;top:{{barTop}}px;right:{{capWidth}}px">
+  <view mark:ink="barButton:99" class="center barButton backButton" aria-label="返回" bindtap="back" hover-class="pressed"><image class="backIcon" src="/assets/{{dark?'night/':''}}ArrowBackIosNew{{dark?'Light':'Rounded'}}.svg"/></view>
+  <text class="grow barText" style="font-size:{{bar.size}}px">{{title==='图书馆'&&book?'书目详情':(labels[title]||title)}}</text>
+  <text wx:if="{{bar.badge}}" class="demoMark">演示</text>
+  <view mark:ink="barButton:99" wx:for="{{bar.actions}}" wx:key="label" class="center barButton" aria-label="{{item.label}}" bindtap="action" data-label="{{item.label}}" hover-class="pressed">
+    <image class="barIcon" src="/assets/{{dark?'night/':''}}{{item.icon}}.svg"/>
+  </view>
+</view>
+
+<template name="materialPrompt">
+ <view class="scrim promptShade" bindtap="cancelPrompt" catchtouchmove="holdPrompt">
+   <view class="promptBox" catchtap="holdPrompt" role="dialog" aria-label="{{prompt.title}}">
+    <view class="promptTitle">{{prompt.title}}</view>
+    <scroll-view show-scrollbar="{{false}}" enhanced bounces="{{false}}" wx:if="{{prompt.content.length>110}}" type="list" scroll-y style="height:30vh"><text class="bodyMedium muted" user-select>{{prompt.content}}</text></scroll-view>
+    <text wx:else class="bodyMedium muted" user-select>{{prompt.content}}</text>
+    <view class="row promptButtons labelLarge">
+      <text wx:if="{{prompt.showCancel}}" style="color:{{accent}}" bindtap="cancelPrompt" hover-class="pressed">取消</text>
+      <text style="color:{{prompt.destructive?('var(--error)'):(accent)}}" bindtap="acceptPrompt" hover-class="pressed">{{prompt.confirmText}}</text>
+    </view>
+   </view>
+ </view>
+</template>
+<template name="touchRipple">
+ <view wx:if="{{wave&&!wave.local&&wave.layer===layer}}" class="inkClip" aria-hidden="true" style="top:{{wave.top}}px;left:{{wave.left}}px;width:{{wave.width}}px;height:{{wave.height}}px;border-radius:{{wave.radius}}px">
+  <view class="inkWave" style="left:{{wave.x}}px;top:{{wave.y}}px;width:{{wave.size}}px;height:{{wave.size}}px;border-radius:{{wave.size/2}}px;transform:scale({{wave.spread?1:0.025}});opacity:{{wave.fading?0:1}}"/>
+ </view>
+</template>
+
+<template name="pullIndicator">
+ <view class="pullAnchor" aria-hidden="true">
+  <view class="pullOverlay">
+   <pom-loading id="pullDisc" disc="{{true}}" tracking="{{pullMoving}}" offset="{{pullOffset}}" running="{{pullRunning}}" container="{{pullContainer}}" size="{{48}}" color="{{pullInk}}"/>
+  </view>
+ </view>
+</template>
+
+<template name="backToTopIcon">
+  <view class="center backTopFace"><view class="backTopArrow"><pom-icon name="ArrowBack" tint="{{colors.onPrimaryContainer}}"/></view></view>
+</template>
+
+<template name="toolbarShadow">
+ <view class="toolbarShade" aria-hidden="true">
+  <view class="toolbarClip"><view class="toolbarCaster"/></view>
+ </view>
+</template>
+
+<!-- Place this after the last item inside scroll-view, never around its viewport. -->
+<template name="listInset">
+ <view wx:if="{{bottom>0}}" class="listInset" aria-hidden="true" style="height:{{bottom}}px;flex-shrink:0"/>
+</template>
+
+<template name="localRipple">
+ <view class="inkWave localInk" aria-hidden="true" style="{{inkColor?'background:'+inkColor+';':''}}width:{{wave.size}}px;height:{{wave.size}}px;border-radius:{{wave.size/2}}px;left:{{wave.x}}px;top:{{wave.y}}px;transform:translate({{wave.spread?wave.shiftX:0}}px,{{wave.spread?wave.shiftY:0}}px) scale({{wave.spread?1:0.25}});opacity:{{wave.fading?0:0.1}}"/>
+</template>
+
+<template name="lessonFeedback">
+  <template wx:if="{{wave.local===target}}" is="localRipple" data="{{wave}}"/>
+  <view class="lessonTouch" aria-hidden="true" style="opacity:{{wave.local===target?0:1}}" hover-class="lessonDown" hover-start-time="0" hover-stay-time="70"/>
+</template>
+
+<template name="syncStamp">
+  <view wx:if="{{syncText&&!pulling}}" class="syncStamp {{syncVisible?'syncShown':''}}">
+    <text class="labelMedium muted syncLabel">{{syncText}}</text>
+  </view>
+</template>

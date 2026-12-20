@@ -1,0 +1,21 @@
+<view wx:if="{{sheet==='本地课表'}}" class="scrim" bindtap="back">
+  <view class="panel" style="padding-bottom:{{bottom+12}}px;{{sheetStyle}}" catchtap="noop" bindtouchstart="sheetStart" bindtouchmove="sheetMove" bindtouchend="sheetEnd" bindtouchcancel="sheetCancel">
+    <view class="grabber"/>
+    <view class="row panelHeader"><text class="heading grow">本地课表数据</text>
+      <view class="row labelLarge schoolImport" mark:ink="schoolImport:24" bindtap="importSchool" style="color:{{primaryText}}">
+        <pom-loading wx:if="{{schoolBusy}}" size="{{18}}" color="{{primaryText}}"/>
+        <view wx:else class="schoolFolder"/>导入
+      </view>
+    </view>
+    <scroll-view id="sheetList9" mark:sheetlist="sheetList9" bindscroll="sheetScroll" type="list" scroll-y="{{!sheetDragging}}" enhanced bounces="{{false}}" show-scrollbar="{{false}}" style="height:{{(schoolSaved.length?schoolSaved.length*84-8:200)+bottom+24}}px;max-height:65vh">
+      <view wx:if="{{!schoolSaved.length}}" class="center bodyLarge muted" style="height:200px">暂无本地课表</view>
+      <view wx:for="{{schoolSaved}}" wx:key="term" class="row surface schoolLocal" mark:ink="schoolLocal:16" style="margin-top:{{index?8:0}}px" bindtap="schoolFile" data-term="{{item.term}}">
+        <view class="grow"><view class="heading">{{item.term}}</view><view class="bodySmall muted schoolTotals">{{item.courses}} 门课程 · {{item.sessions}} 个课次</view></view>
+        <view class="center schoolTool" aria-label="复制课表 JSON" catchtap="schoolFile" data-term="{{item.term}}" data-action="copy"><image class="icon" src="/assets/{{dark?'night/':''}}ContentCopy.svg"/></view>
+        <view wx:if="{{schoolDisk}}" class="center schoolTool" aria-label="导出课表文件" catchtap="schoolFile" data-term="{{item.term}}" data-action="export"><view class="schoolDownload"><image class="icon" src="/assets/{{dark?'night/':''}}KeyboardArrowDown.svg"/></view></view>
+        <view class="center schoolTool" aria-label="删除本地课表" catchtap="schoolFile" data-term="{{item.term}}" data-action="delete"><image class="icon" src="/assets/{{dark?'night/':''}}DeleteOutline.svg"/></view>
+      </view>
+      <view aria-hidden="true" style="height:{{bottom+24}}px;flex-shrink:0"/>
+    </scroll-view>
+  </view>
+</view>

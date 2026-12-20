@@ -1,0 +1,25 @@
+.tabViewport {
+  align-self: center;
+  height: 48px;
+  flex-shrink: 0;
+}
+.tabRail {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  position: relative;
+  box-sizing: border-box;
+  height: 48px;
+}
+.tabInk {
+  position: absolute;
+  pointer-events: none;
+  bottom: 0;
+  left: 0;
+  width: 56px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  transition: transform 250ms ease-out;
+}
+.tabInk.pair { left: 25%; margin-left: -28px; }
+.tabInk.following { transition-timing-function: linear; }

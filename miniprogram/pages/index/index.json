@@ -1,0 +1,4 @@
+{
+  "usingComponents": { "timetable-pager": "/components/timetable-pager/index" },
+  "disableScroll": true
+}

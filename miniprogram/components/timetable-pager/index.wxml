@@ -1,0 +1,5 @@
+<view class="viewport" bindtouchstart="begin" bindtouchmove="move" bindtouchend="end" bindtouchcancel="cancel">
+  <view class="track" style="transform:translateX({{dx}}px);transition-duration:{{dragging||!animate?0:260}}ms">
+    <slot/>
+  </view>
+</view>

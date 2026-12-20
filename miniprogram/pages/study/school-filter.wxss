@@ -1,0 +1,25 @@
+.scrim .schoolFilterPanel { padding-left: 0; padding-right: 0; }
+.schoolFilterBody { height: 482px; max-height: 68vh; }
+.schoolFilterBody.hintBody { height: 504px; }
+.schoolFilterBody.smallSchoolBody { height: 514px; }
+.schoolContent { padding: 0 24px 16px; }
+.schoolGroup { margin-top: 8px; }
+.schoolLabel { margin-left: 4px; }
+.schoolField { margin: 6px 0 0; padding: 0 4px 0 16px; }
+.schoolField input { height: 48px; }
+.schoolChevron { width: 48px; height: 48px; }
+.schoolFilterGrid { flex-wrap: wrap; margin: 0 -2px; }
+.schoolSlot { box-sizing: border-box; padding: 0 2px; flex-shrink: 0; }
+.schoolFilterOption { width: 100%; min-height: 32px; border-radius: 12px; background: var(--surfaceContainerHigh); }
+.dark .schoolFilterOption { background: var(--surfaceContainerHigh); }
+.schoolDay { max-width: 32px; border-radius: 24px; }
+.schoolWeek { margin-right: 0; font-size: 12px; }
+.schoolActions { padding: 12px 24px 0; border-top: 1px solid var(--outlineVariant); }
+.dark .schoolActions { border-color: var(--outlineVariant); }
+.schoolReset { padding: 0 24px; margin-right: 12px; background: var(--secondaryContainer); color: var(--onSecondaryContainer); }
+.dark .schoolReset { background: var(--secondaryContainer); color: var(--onSecondaryContainer); }
+.schoolMenuMask { position: fixed; top: 0; bottom: 0; left: 0; right: 0; z-index: 23; }
+.schoolMenu { position: absolute; border-radius: 12px; background: var(--surfaceContainerLow); box-shadow: 0 3px 10px rgba(0,0,0,.22); }
+.dark .schoolMenu { background: var(--surfaceContainer); }
+.menuInset { padding: 8px 0; }
+.schoolChoice { min-height: 48px; padding: 0 12px; line-height: 24px; }

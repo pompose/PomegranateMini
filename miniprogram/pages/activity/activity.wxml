@@ -1,0 +1,87 @@
+<import src="../../header.wxml"/>
+<view mark:layer="{{prompt?'prompt':detail?'detail':login?'login':'page'}}" bindtouchstart="beginWave" bindtouchmove="moveWave" bindtouchend="endWave" bindtouchcancel="stopWave" class="root {{layerTransition}} {{dark?'dark':''}}" style="{{themeStyle}}padding-top:{{top}}px;background:{{art.surface}};color:{{art.text}}">
+ <include src="../../header.wxml"/>
+ <block wx:if="{{!login&&!detail}}">
+  <include src="../../switcher.wxml"/>
+ </block>
+ <template wx:if="{{login||detail}}" is="toolbarShadow"/>
+ <view class="statusText danger bodyMedium" wx:if="{{error}}">{{error}}<text wx:if="{{!login}}" class="plainAction" style="color:{{primaryText}}" data-label="刷新" bindtap="action">重试</text></view>
+ <scroll-view show-scrollbar="{{false}}" wx:if="{{login||detail}}" type="list" scroll-y class="grow" enhanced bounces="{{false}}">
+  <view class="contentPad activityDetail" wx:if="{{login}}">
+   <view class="heading">第二课堂登录</view>
+   <view wx:if="{{vpnError&&error}}" class="plainAction" bindtap="openVpn" style="color:{{primaryText}}">登录 WebVPN</view>
+   <input bindfocus="focusField" bindblur="blurField" data-focus="{{'f2'}}" class="fieldBox {{focusedInput==='f2'?'fieldActive':''}}" placeholder="学号" value="{{user}}" data-k="user" bindinput="field"/>
+   <input bindfocus="focusField" bindblur="blurField" data-focus="{{'f1'}}" class="fieldBox {{focusedInput==='f1'?'fieldActive':''}}" placeholder="密码（默认为学号）" password bindinput="field"/>
+   <view mark:ink="pillAction:99" class="center pillAction" style="background:{{art.primary}};color:{{art.onPrimary}}" bindtap="login">{{loading?'正在登录':'登录'}}</view>
+  </view>
+  <view wx:elif="{{detail}}" class="contentPad activityDetail">
+   <view wx:if="{{detail.title||detail.category}}" class="logTitle">{{detail.title||detail.category}}</view>
+   <block wx:if="{{!detail.id}}">
+    <view class="row logScore" style="{{art.tagStyle[2]}}">
+     <view class="grow"><text class="labelLarge">分数</text><view wx:if="{{detail.title&&detail.category&&detail.category!==detail.title}}" class="row categoryName labelLarge"><image class="check" src="{{art.icons[detail.icon][2]}}"/>{{detail.category}}</view></view>
+     <text class="pointChange">{{detail.score>0?'+':''}}{{detail.score}}<text class="bodyMedium"> 分</text></text>
+    </view>
+    <view wx:if="{{detail.subtitle||detail.fields[1][1]}}" class="row logFields">
+     <view wx:if="{{detail.subtitle}}" class="logField"><text class="labelMedium muted" style="color:{{art.muted}}">获得时间</text><text class="bodyMedium">{{detail.subtitle}}</text></view>
+     <view wx:if="{{detail.fields[1][1]}}" class="logField"><text class="labelMedium muted" style="color:{{art.muted}}">学期</text><text class="bodyMedium">{{detail.fields[1][1]}}</text></view>
+    </view>
+    <view class="note" style="border-color:{{art.border}}" wx:if="{{detail.fields[2][1]&&detail.fields[2][1]!=='—'}}"><text class="labelMedium muted" style="color:{{art.muted}}">备注</text><text user-select class="bodyMedium">{{detail.fields[2][1]}}</text></view>
+   </block>
+   <block wx:else>
+    <view class="row tags"><text class="tag labelMedium" style="{{art.tagStyle[1]}}">{{detail.category}}</text><text class="tag labelMedium" style="{{art.tagStyle[2]}}">{{detail.score}} 分</text><text class="tag labelMedium" style="{{art.tagStyle[1]}}">{{detail.status}}</text></view>
+    <view wx:for="{{detail.fields}}" wx:key="index" class="logField"><text class="labelMedium muted" style="color:{{art.muted}}">{{item[0]}}</text><text user-select class="bodyMedium">{{item[1]}}</text></view>
+    <view class="statusText" wx:if="{{loading}}"><pom-loading color="{{primaryText}}"/></view>
+   </block>
+  </view>
+  <template is="listInset" data="{{bottom}}"/>
+ </scroll-view>
+ <swiper wx:else class="grow" style="width:100%" current="{{current}}" duration="{{260}}" disable-touch="{{!!(pullMoving||pullRunning||pulling||prompt||focusedInput)}}" bindchange="pagerChanged" bindtouchstart="pagerDown" bindtouchmove="pagerMove" bindtouchend="pagerUp" bindtouchcancel="pagerUp" bindtransition="pagerTransition" bindanimationfinish="pagerSettled">
+  <swiper-item catchtouchmove="{{pullMoving||pullRunning?'blockSwipe':''}}" wx:for="{{tabs}}" wx:for-item="tabTitle" wx:for-index="pane" wx:key="*this">
+   <view style="height:100%;display:flex;flex-direction:column">
+    <view wx:if="{{pane===1||pane===3}}" class="tabsShade"/>
+    <view wx:if="{{pane===1||pane===3}}" style="background:{{art.card}};border-color:{{focusedInput==='more0activity'?art.primary:art.border}};color:{{art.text}}" class="row searchBox {{focusedInput==='more0activity'?'fieldActive':''}}">
+     <image class="icon" src="/assets/{{dark?'night/':''}}Search.svg"/><input data-focus="more0activity" bindfocus="focusField" bindblur="blurField" class="grow" value="{{pane===current?word:previewWords[pane]}}" placeholder="搜索" bindinput="search"/><image wx:if="{{pane===current&&word}}" class="icon" src="/assets/{{dark?'night/':''}}Close.svg" bindtap="reset"/>
+    </view>
+    <template wx:if="{{pane===current}}" is="syncStamp" data="{{syncText,syncVisible,pulling}}"/>
+    <template is="toolbarShadow"/>
+    <scroll-view show-scrollbar="{{false}}" enhanced bounces="{{false}}" wx:if="{{pane===3}}" type="list" scroll-x class="stateStrip"><view class="row filterRow">
+     <view mark:ink="chip:8" wx:for="{{states}}" wx:key="*this" style="{{state===index?art.tagStyle[1]+';border-color:transparent':'color:'+art.muted}}" class="row chip stateChip {{state===index?'selectedChip':''}}" data-i="{{index}}" bindtap="filter"><image wx:if="{{state===index}}" class="check" src="{{art.check}}"/>{{item}}</view>
+    </view></scroll-view>
+    <template wx:if="{{pullVisible&&pane===current}}" is="pullIndicator" data="{{pullOffset,pullRunning,pullMoving,pullContainer,pullInk}}"/>
+    <scroll-view show-scrollbar="{{false}}" class="grow" type="list" scroll-y="{{!pullMoving}}" data-pane="{{pane}}" bindscrolltolower="more" id="refresh{{pane}}" bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel" data-refresh="{{pane===current&&(pulling||(!loading))}}" enhanced bounces="{{false}}">
+     <view wx:if="{{pane===current?!list.length&&!error:!previews[pane]||!previews[pane].length}}" class="center listState">
+      <pom-loading wx:if="{{pane===current?loading&&!pulling:!previews[pane]}}" color="{{primaryText}}"/>
+      <text wx:elif="{{pane!==current||!loading}}">暂无匹配的记录</text>
+     </view>
+     <view wx:else class="contentPad eventGrid">
+      <view class="row gridWrap">
+       <view wx:for="{{pane===current&&(!loading||list.length)?list:previews[pane]}}" wx:key="index" class="slot" style="width:{{barSpace+capWidth>=956?'33.333%':barSpace+capWidth>=644?'50%':'100%'}}">
+        <view wx:if="{{!pane}}" class="surface gradeCard" style="{{art.cardStyle}}">
+         <view class="row">
+          <view class="center badgeBox"><view class="badgeCrop"><image class="badgeFrames" style="left:{{-100*(index%4)}}%;top:0" src="{{art.shapes[index%3]}}"/></view><image class="badgeIcon" src="{{art.icons[item.icon][index%3]}}"/></view>
+          <text class="grow itemTitle">{{item.title}}</text>
+         </view>
+         <view class="row tags"><text class="grow itemTitle">{{item.score}} / {{item.required}} 分</text><view class="row tag labelMedium" style="{{art.tagStyle[item.met?1:2]}}"><image class="statusIcon" src="{{item.met?art.met:art.pending}}"/>{{item.met?'已达要求':'未达要求'}}</view></view>
+        </view>
+        <view mark:ink="eventCard:16" wx:else class="surface eventCard" style="{{art.cardStyle}}" hover-class="eventDown" hover-start-time="0" hover-stay-time="80" data-badge="{{index}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="choose" data-i="{{index}}">
+         <view class="row">
+          <view class="center badgeBox"><view class="badgeCrop"><image class="badgeFrames" style="left:{{-100*(index%4)}}%;top:{{pane===current&&badgeId===index?-100*badgeFrame:0}}%" src="{{art.shapes[index%3]}}"/></view><image class="badgeIcon" src="{{art.icons[item.icon][index%3]}}"/></view>
+          <view class="grow"><text class="itemTitle">{{item.title}}</text><text style="color:{{art.muted}}" class="bodyMedium muted" wx:if="{{pane===3&&item.fields[3][1]&&item.fields[3][1]!=='—'}}">{{item.fields[3][1]}}</text></view>
+          <image class="next" src="{{art.next}}"/>
+         </view>
+         <view class="row tags"><text class="tag labelMedium" style="{{art.tagStyle[1]}}">{{item.category}}</text><text class="tag labelMedium" style="{{art.tagStyle[2]}}">{{pane===2&&item.score>0?'+':''}}{{item.score}} 分</text></view>
+         <text style="color:{{art.muted}}" class="bodyMedium muted dateLine">{{item.subtitle}}</text>
+        </view>
+       </view>
+      </view>
+      <view wx:if="{{pane===current&&!pulling&&(loading||hasMore)}}" bindtap="more" class="center bodyMedium loadTail"><pom-loading wx:if="{{loading}}" size="{{24}}" color="{{primaryText}}"/><text wx:else>加载更多</text></view>
+     </view>
+    <template wx:if="{{pane===current?list.length:previews[pane].length}}" is="listInset" data="{{bottom}}"/>
+    </scroll-view>
+   </view>
+  </swiper-item>
+ </swiper>
+  <template wx:if="{{prompt}}" is="materialPrompt" data="{{prompt,accent,dark,primaryText}}"/>
+ <template is="touchRipple" data="{{wave,layer:prompt?'prompt':detail?'detail':login?'login':'page'}}"/>
+ <page-container wx:if="{{!rearmingBack&&(prompt||detail)}}" show="{{true}}" overlay="{{false}}" duration="{{0}}" bindafterleave="nativeBack" custom-style="height:0;background:transparent;"/>
+</view>

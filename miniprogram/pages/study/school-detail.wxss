@@ -1,0 +1,51 @@
+.panel.schoolPanel {
+  max-width: 600px;
+  padding: 12px 16px 0;
+  background: var(--surfaceContainerHigh);
+}
+.dark .panel.schoolPanel { background: var(--surfaceContainerLow); }
+.panel.schoolPanel.compactPanel { padding: 12px 12px 0; }
+.schoolHeading { padding: 4px 6px 14px; }
+.schoolName { font-size: 24px; line-height: 32px; margin-bottom: 6px; }
+.schoolBody { padding-bottom: 14px; }
+.schoolMeeting {
+  border-radius: 16px;
+  padding: 14px 16px 6px;
+  margin-bottom: 10px;
+}
+.schoolMeeting.schoolJoined { border-radius: 16px 16px 0 0; padding-bottom: 0; margin-bottom: 0; }
+.schoolTime { flex-wrap: wrap; justify-content: space-between; }
+.schoolWhen { margin-right: 8px; }
+.schoolWeeks {
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--secondaryContainer);
+  color: var(--onSecondaryContainer);
+}
+.dark .schoolWeeks { background: var(--secondaryContainer); color: var(--onSecondaryContainer); }
+.schoolLinks { flex-wrap: wrap; padding-top: 8px; }
+.schoolTeacher { margin-right: 20px; }
+.schoolRoom { margin-right: 6px; }
+.schoolClasses { position: relative; overflow: hidden; min-height: 48px; }
+.schoolGroupIcon { width: 18px; height: 18px; flex-shrink: 0; margin-right: 8px; }
+.schoolArrow { width: 24px; height: 24px; margin-left: 8px; transition: transform 180ms ease-out; }
+.schoolArrow.schoolOpen { transform: rotate(180deg); }
+.schoolClass { padding: 0 16px; margin-bottom: 10px; justify-content: flex-end; }
+.schoolClassLabel { padding: 6px 8px 6px 0; }
+.schoolSingle { padding-bottom: 6px; border-radius: 0 0 16px 16px; }
+.schoolMeeting, .schoolSingle { background: var(--surface); }
+.dark .schoolMeeting, .dark .schoolSingle { background: var(--surface); }
+.schoolEnrolled { border-radius: 8px; margin: 6px 0; padding: 2px 8px; background: var(--tertiaryContainer); color: var(--onTertiaryContainer); }
+.dark .schoolEnrolled { background: var(--tertiaryContainer); color: var(--onTertiaryContainer); }
+.auditButton {
+  flex-shrink: 0;
+  min-height: 40px;
+  margin: 4px 0;
+  padding: 0 14px;
+  border-radius: 24px;
+  background: var(--primaryContainer);
+  color: var(--onPrimaryContainer);
+}
+.dark .auditButton { background: var(--primaryContainer); color: var(--onPrimaryContainer); }
+.auditButton.auditRemove { background: var(--errorContainer); color: var(--onErrorContainer); }
+.dark .auditButton.auditRemove { background: var(--errorContainer); color: var(--onErrorContainer); }

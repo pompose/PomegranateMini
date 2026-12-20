@@ -1,0 +1,100 @@
+<import src="../../header.wxml"/>
+<view mark:layer="{{prompt?'prompt':sheet||'page'}}" bindtouchstart="beginWave" bindtouchmove="moveWave" bindtouchend="endWave" bindtouchcancel="stopWave" class="root {{layerTransition}} {{dark?'dark':''}}" style="{{themeStyle}}padding-top:{{top}}px">
+ <view class="row appBar compactBar {{actionWidth===36?'denseActions':''}}" style="height:40px;top:{{barTop}}px;right:{{capWidth}}px">
+  <view mark:ink="barButton:99" class="center barButton backButton" bindtap="back" aria-label="返回"><image class="backIcon" src="/assets/{{dark?'night/':''}}ArrowBackIosNew{{dark?'Light':'Rounded'}}.svg"/></view>
+  <text class="grow barText" style="font-size:{{batch?batchTitleSize:22}}px">{{batch?'已选 '+pending.length+' 门':labels[title]||title}}</text>
+  <block wx:if="{{batch}}">
+   <view class="center labelLarge selectAll" style="color:{{primaryText}}" bindtap="all">{{allChecked?'取消全选':'全选'}}</view>
+   <view mark:ink="barButton:99" class="center barButton" style="opacity:{{pending.length?1:0.38}}" bindtap="review" aria-label="{{current===2?'退课':'选课'}}"><image class="barIcon" src="/assets/{{dark?'night/':''}}{{current===2?'DeleteOutline':'Check'}}.svg"/></view>
+  </block>
+  <block wx:else>
+   <view wx:if="{{round&&(current===0||current===2)}}" mark:ink="barButton:99" class="center barButton" style="opacity:{{canBatch?1:0.38}}" bindtap="startBatch" aria-label="多选"><image class="barIcon" src="/assets/{{dark?'night/':''}}CourseChecklist.svg"/></view>
+   <view wx:if="{{round&&actionSlots<((current===0||current===2)?3:2)}}" mark:ink="barButton:99" class="center barButton" bindtap="action" data-label="更多" aria-label="更多"><image class="barIcon" src="/assets/{{dark?'night/':''}}MoreVert.svg"/></view>
+   <block wx:else>
+   <view wx:if="{{round}}" mark:ink="barButton:99" class="center barButton" bindtap="action" data-label="选课说明" aria-label="选课说明"><image class="barIcon" src="/assets/{{dark?'night/':''}}Info.svg"/></view>
+   <view mark:ink="barButton:99" class="center barButton" bindtap="action" data-label="刷新" aria-label="刷新"><image class="barIcon" src="/assets/{{dark?'night/':''}}Refresh.svg"/></view>
+   </block>
+  </block>
+ </view>
+ <block wx:if="{{round}}">
+  <include src="../../switcher.wxml"/>
+ </block>
+
+ <template wx:if="{{!round}}" is="toolbarShadow"/>
+ <view wx:if="{{error||result}}" class="statusText bodyMedium">{{error||result}}<text wx:if="{{login}}" bindtap="login" style="color:{{primaryText}}">　登录</text></view>
+ <scroll-view show-scrollbar="{{false}}" wx:if="{{!round}}" type="list" scroll-y class="grow" enhanced bounces="{{false}}">
+  <view wx:if="{{!round}}" class="roundStack">
+   <view mark:ink="recordCard:16" class="surface recordCard" wx:for="{{rounds}}" wx:key="id" data-i="{{index}}" bindtap="chooseRound">
+    <view class="heading">{{item.name}}</view><text class="muted bodyMedium">{{item.start}} 至 {{item.end}}</text>
+   </view>
+   <view class="empty" wx:if="{{!loading&&!error&&!rounds.length}}">暂无开放的选课批次</view>
+  </view>
+  <view wx:if="{{loading}}" class="center statusText"><pom-loading size="{{24}}" color="{{primaryText}}"/></view>
+  <template wx:if="{{rounds.length}}" is="listInset" data="{{bottom}}"/>
+ </scroll-view>
+ <swiper wx:else class="grow" style="width:100%" current="{{current}}" duration="{{260}}" disable-touch="{{!!(pullMoving||pullRunning||pulling||prompt||focusedInput||busy||batch||sheet||login)}}" bindchange="pagerChanged" bindtouchstart="pagerDown" bindtouchmove="pagerMove" bindtouchend="pagerUp" bindtouchcancel="pagerUp" bindtransition="pagerTransition" bindanimationfinish="pagerSettled">
+  <swiper-item catchtouchmove="{{pullMoving||pullRunning?'blockSwipe':''}}" wx:for="{{tabs}}" wx:for-item="tabTitle" wx:for-index="pane" wx:key="*this">
+   <view style="height:100%;display:flex;flex-direction:column">
+    <view wx:if="{{pane<=2||pane===5}}" class="enrollDivider"/>
+    <view wx:if="{{pane<=2||pane===5}}" class="row courseQuery {{pane===1?'querySelect':''}}">
+     <view class="row searchBox grow {{focusedInput==='f3'?'fieldActive':''}}">
+     <image class="icon" src="/assets/{{dark?'night/':''}}Search.svg"/>
+     <input bindfocus="focusField" bindblur="blurField" data-focus="{{'f3'}}" class="grow" value="{{queries[pane]}}" placeholder="{{pane===0?'搜索收藏的课程、教师或编号':pane===2?'搜索已选课程、教师或编号':pane===5?'搜索课程名称或教师':'搜索课程或教师'}}" bindinput="type" bindconfirm="search" confirm-type="search"/>
+     <image wx:if="{{pane===current&&word}}" class="icon hit" src="/assets/{{dark?'night/':''}}Close.svg" bindtap="reset"/>
+     </view>
+     <view mark:ink="filterLaunch:8" wx:if="{{pane===1&&category>=2}}" class="center filterLaunch" bindtap="filter" aria-label="筛选课程"><image class="icon" src="/assets/{{dark?'night/':''}}TuneRounded.svg"/></view>
+    </view>
+    <scroll-view show-scrollbar="{{false}}" enhanced bounces="{{false}}" wx:if="{{pane===1}}" scroll-x type="list" class="scrollStrip categoryStrip" scroll-with-animation scroll-into-view="{{category<3?'catStart':'cat'+category}}">
+     <view class="stripInner courseCategories"><view id="catStart" class="edgeGap"/><view wx:for="{{categories}}" wx:key="*this" id="cat{{index}}" class="center chip categoryChip" mark:ink="categoryChip:8" bindtap="category" data-i="{{index}}" style="{{category===index?'color:'+onPrimary+';background:'+primaryText+';border-color:'+primaryText:''}}">{{item}}</view><view class="edgeGap"/></view>
+    </scroll-view>
+    <text class="bodySmall muted activeFilters" wx:if="{{pane===1&&filterSummary}}">{{filterSummary}}</text>
+    <template is="toolbarShadow"/>
+    <template wx:if="{{pullVisible&&pane===current}}" is="pullIndicator" data="{{pullOffset,pullRunning,pullMoving,pullContainer,pullInk}}"/>
+    <view wx:if="{{pane===3}}" class="grow"><include src="timetable.wxml"/></view>
+    <scroll-view wx:else bindscroll="scrollList" scroll-top="{{positions[pane]}}" scroll-with-animation show-scrollbar="{{false}}" class="grow" type="list" scroll-y="{{!pullMoving}}" data-pane="{{pane}}" bindscrolltolower="more" id="refresh{{pane}}" bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel" data-refresh="{{pane===current&&(pulling||(listReady&&pane!==3&&!loading&&!busy&&!batch&&!sheet&&!login))}}" enhanced bounces="{{false}}">
+     <view wx:if="{{pane===current&&!error&&!(pane===0&&archived.length)&&!(pane===4?credits.length:list.length)}}" class="center enrollState bodyLarge muted">
+      <pom-loading wx:if="{{loading&&!pulling}}" color="{{primaryText}}"/>
+      <text wx:elif="{{!loading}}">{{pane===4?'暂无学分配额信息':pane===5?(word?'没有匹配的记录':'暂无退课记录'):word?'没有匹配的课程':pane===0?'暂无收藏课程':pane===2?'暂无已选课程':'没有匹配的课程'}}</text>
+     </view>
+     <view wx:elif="{{pane===4}}"><include src="credits.wxml"/></view>
+     <view wx:elif="{{pane===5}}"><include src="logs.wxml"/></view>
+     <view wx:else class="courseStack">
+      <view wx:if="{{pane===0&&(pane===current?list.length:previews[0].length)}}" class="bodyMedium muted scopeTitle">{{round.term}} · 当前轮次收藏</view>
+      <view mark:ink="courseCard:16" class="surface courseCard {{item.star?'favCard':''}} {{batch&&item.checked?'queuedCard':''}}" wx:for="{{pane===current&&(!loading||list.length)?list:previews[pane]}}" wx:key="id" data-i="{{index}}" bindtap="choose" bindlongpress="begin" hover-class="coursePressed" hover-start-time="0" hover-stay-time="80">
+       <view wx:if="{{item.star}}" class="favoriteCorner"><image src="/assets/{{dark?'night/':''}}CourseStar.svg" class="tinyStar"/></view>
+       <view class="row">
+        <view class="grow">
+         <view class="row flowing"><text class="heading">{{item.short}}</text><block wx:if="{{!item.wrapActions||batch}}"><text class="creditBadge" wx:if="{{item.credits||item.credits===0}}">{{item.credits}} 学分</text>
+   <text class="labelMedium" style="color:{{item.status?('var(--onSurfaceVariant)'):primaryText}}" wx:if="{{!item.canDrop&&(item.status||item.remaining>=0)}}">{{item.status==='已满'?'名额已满':item.status||'余 '+item.remaining+(item.capacity?' / '+item.capacity:'')}}</text></block></view>
+         <view class="row flowing bodyMedium muted courseMeta"><text wx:if="{{item.teacher}}">{{item.teacher}}</text><text wx:if="{{item.schedule}}">{{item.shortSchedule||item.schedule}}</text><text wx:if="{{item.place&&item.place!=='&nbsp;'}}">{{item.place}}</text></view>
+        </view>
+        <image wx:if="{{batch}}" class="icon check" style="opacity:{{(pane===2?!item.canDrop:item.status)?0.38:1}}" src="/assets/{{dark?'night/':''}}{{item.checked?'CheckBox':'CheckBoxOutlineBlank'}}Rounded.svg"/>
+        <block wx:elif="{{!item.wrapActions}}"><view mark:ink="quick:99" wx:if="{{!batch&&(item.canDrop||pane<2&&!item.status)}}" class="center quick labelLarge {{item.canDrop?'dropAction':'selectedChip'}}" catchtap="quick" data-i="{{index}}">{{item.canDrop?'退课':preference?'提交志愿':'选课'}}</view></block>
+       </view>
+       <view wx:if="{{item.conflict}}" class="danger bodySmall">{{item.conflict}}</view>
+       <view wx:if="{{item.wrapActions&&!batch}}" class="row"><view class="row grow flowing"><text class="creditBadge" wx:if="{{item.credits||item.credits===0}}">{{item.credits}} 学分</text>
+   <text class="labelMedium" style="color:{{item.status?('var(--onSurfaceVariant)'):primaryText}}" wx:if="{{!item.canDrop&&(item.status||item.remaining>=0)}}">{{item.status==='已满'?'名额已满':item.status||'余 '+item.remaining+(item.capacity?' / '+item.capacity:'')}}</text></view><view mark:ink="quick:99" wx:if="{{!batch&&(item.canDrop||pane<2&&!item.status)}}" class="center quick labelLarge {{item.canDrop?'dropAction':'selectedChip'}}" catchtap="quick" data-i="{{index}}">{{item.canDrop?'退课':preference?'提交志愿':'选课'}}</view></view>
+ 
+      </view>
+     </view>
+     <view wx:if="{{pane===0&&archived.length}}" class="courseStack">
+       <view class="labelLarge muted scopeTitle">历史收藏</view>
+       <view wx:for="{{archived}}" wx:key="key" class="surface courseCard" data-i="{{index}}" bindtap="showArchive" mark:ink="courseCard:16">
+         <view class="heading">{{item.course.title}}</view>
+         <view class="bodyMedium muted courseMeta">{{item.course.teacher}} · {{item.term}}</view>
+         <view class="labelMedium muted courseMeta">{{item.status}}</view>
+       </view>
+     </view>
+     <view wx:if="{{pane===current&&pane===1&&list.length&&!pulling&&(loading||hasMore)}}" class="statusText bodyMedium" bindtap="more"><block wx:if="{{loading}}"><pom-loading size="{{24}}" color="{{primaryText}}"/></block><text wx:else>加载更多</text></view>
+     <view wx:if="{{pane!==current&&((pane===current-1)||(pane===current+1))&&(pane===3?!previewSchedule.length:pane===4?!previewCredits.length:!previews[pane])}}" class="center statusText"><pom-loading size="{{24}}" color="{{primaryText}}"/></view>
+     <template wx:if="{{pane===4?credits.length:pane===0&&archived.length||list.length}}" is="listInset" data="{{bottom}}"/>
+    </scroll-view>
+    <view aria-hidden="{{!(pane===current&&pane!==3&&showTop[pane])}}" class="center backTopTarget inPane {{(pane===current&&pane!==3&&showTop[pane])?'topVisible':''}}" style="bottom:{{bottom+12}}px" bindtap="toTop" aria-label="回到顶部"><template is="backToTopIcon" data="{{dark,colors}}"/></view>
+   </view>
+  </swiper-item>
+ </swiper>
+ <include src="panel.wxml"/>
+  <template wx:if="{{prompt}}" is="materialPrompt" data="{{prompt,accent,dark,primaryText}}"/>
+ <template wx:if="{{!wave.local}}" is="touchRipple" data="{{wave,layer:prompt?'prompt':sheet||'page'}}"/>
+ <page-container wx:if="{{!rearmingBack&&(prompt||sheet||batch)}}" show="{{true}}" overlay="{{false}}" duration="{{0}}" bindafterleave="nativeBack" custom-style="height:0;background:transparent;"/>
+</view>

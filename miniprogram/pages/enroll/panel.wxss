@@ -1,0 +1,23 @@
+.filterPanel .panelHeader { margin-bottom: 12px; }
+.filterField { margin: 0; }
+.filterField input { margin-left: 12px; }
+.filterGroup { margin-top: 12px; }
+.filterGrid { flex-wrap: wrap; margin: 0 -2px; }
+.filterSlot { padding: 4px 2px 0; box-sizing: border-box; flex-shrink: 0; }
+.filterOption { width: 100%; min-height: 40px; border-radius: 12px; background: var(--surfaceContainerHigh); }
+.dark .filterOption { background: var(--surfaceContainerHigh); }
+.roundOption { max-width: 48px; border-radius: 24px; }
+.filterFlags { flex-wrap: wrap; padding: 16px 0; }
+.flagCheck { width: 18px; height: 18px; margin-right: 8px; }
+.filterPanel .panelButtons { border-top: 1px solid var(--outlineVariant); margin: 0 -24px; padding: 16px 24px 4px; }
+.dark .filterPanel .panelButtons { border-color: var(--outlineVariant); }
+.filterPanel .resetCourse { background: var(--secondaryContainer); color: var(--onSecondaryContainer); margin-right: 12px; padding: 0 24px; }
+.dark .filterPanel .resetCourse { background: var(--secondaryContainer); color: var(--onSecondaryContainer); }
+.roundInfo { padding: 10px 16px; margin-bottom: 12px; }
+.roundLine { display: flex; flex-direction: row; align-items: center; padding: 6px 0; }
+.roundLine .labelLarge { width: 32%; margin-right: 16px; }
+ .scrim .filterPanel.compactPanel { padding-left: 16px; padding-right: 16px; }
+ .filterPanel .panelButtons { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+ .compactPanel .roundLine { flex-direction: column; align-items: flex-start; }
+ .compactPanel .roundLine .labelLarge { width: 100%; margin-bottom: 4px; }
+ .compactPanel .roundLine .bodyMedium { flex: none; }

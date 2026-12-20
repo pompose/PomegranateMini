@@ -1,0 +1,97 @@
+<view wx:if="{{sheet}}" class="scrim {{sheet==='确认选课'||sheet==='确认退课'||sheet==='提交志愿'?'confirmScrim':''}}" bindtap="back">
+ <view class="panel {{barSpace+capWidth<=355?'compactPanel':''}} {{sheet==='筛选课程'?'filterPanel':''}} {{sheet==='确认选课'||sheet==='确认退课'||sheet==='提交志愿'?'confirmBox':''}}" catchtap="noop" bindtouchstart="sheetStart" bindtouchmove="sheetMove" bindtouchend="sheetEnd" bindtouchcancel="sheetCancel" data-dialog="{{sheet==='确认选课'||sheet==='确认退课'||sheet==='提交志愿'}}" style="{{sheet==='筛选课程'?'padding-left:'+filterInset+'px;padding-right:'+filterInset+'px;':''}}padding-bottom:{{(sheet==='确认选课'||sheet==='确认退课'||sheet==='提交志愿')?20:bottom+12}}px;{{sheetStyle}}">
+  <view wx:if="{{!(sheet==='确认选课'||sheet==='确认退课'||sheet==='提交志愿')}}" class="grabber"/>
+  <view wx:if="{{!detail}}" class="row panelHeader"><text class="recordTitle grow {{sheet==='筛选课程'||sheet==='选课说明'?'heading':''}}">{{sheet==='确认退课'&&pending.length>1?'确认退选 '+pending.length+' 门课程':sheet}}</text></view>
+  <scroll-view id="sheetList4" mark:sheetlist="sheetList4" bindscroll="sheetScroll" show-scrollbar="{{false}}" scroll-y="{{!sheetDragging}}" type="list" style="height:{{sheetHeight?sheetHeight+'px':'48vh'}};max-height:{{sheet==='筛选课程'?65:52}}vh" enhanced bounces="{{false}}">
+   <view id="sheetBody">
+   <block wx:if="{{detail}}">
+    <view wx:if="{{current===3&&cellDetails.length>1}}" class="row wrap">
+      <view wx:for="{{cellDetails}}" wx:key="index" data-i="{{index}}" bindtap="switchCell" class="center chip {{cellIndex===index?'selectedChip':''}}" mark:ink="chip:8">{{item.short}}</view>
+    </view>
+    <view class="row">
+      <view class="grow">
+       <view class="detailTitle">{{detail.short}}</view>
+       <view class="row flowing bodyMedium muted"><text>{{detail.teacher}}</text><text class="creditBadge" wx:if="{{detail.credits||detail.credits===0}}">{{detail.credits}} 学分</text><text wx:if="{{current!==5}}" style="color:{{primaryText}}">{{detail.status}}</text></view>
+      </view>
+      <image wx:if="{{current<2&&!detail.archive}}" class="icon hit" catchtap="starDetail" src="/assets/{{dark?'night/':''}}{{detail.star?'Star':'StarBorder'}}Rounded.svg" aria-label="{{detail.star?'取消收藏':'收藏'}}"/>
+    </view>
+    <view wx:if="{{detail.archive}}" class="bodyMedium muted infoLine">{{detail.archive}} · 仅供查看</view>
+    <view wx:if="{{detail.time||detail.schedule||detail.room||detail.campus}}" class="scheduleSummary">
+      <view wx:if="{{detail.time}}" class="labelLarge">退课时间 {{detail.note}}</view>
+      <view wx:if="{{detail.time||detail.schedule}}" class="row heading"><image class="icon" src="/assets/{{dark?'night/':''}}{{detail.time?'History':'Schedule'}}.svg"/><text class="grow" selectable>{{detail.time||detail.schedule}}</text></view>
+      <view wx:if="{{detail.room||detail.campus}}" class="row bodyMedium venue" bindtap="locate"><image class="icon" src="/assets/{{dark?'night/':''}}LocationOn.svg"/>{{detail.campus===1?'广州校区':detail.campus===2?'佛山校区':''}} <text style="color:{{accent}}">{{detail.place}}</text></view>
+    </view>
+    <view class="danger bodyMedium infoLine" wx:if="{{detail.conflict}}">{{detail.conflict}}</view>
+    <view class="bodyMedium infoLine" wx:if="{{detail.code}}"><text class="metaLabel muted">课程编号</text>{{detail.code}}</view>
+    <view class="bodyMedium infoLine" wx:if="{{detail.hours}}"><text class="metaLabel muted">学时</text>{{detail.hours}}</view>
+    <view class="bodyMedium infoLine" wx:if="{{detail.department}}"><text class="metaLabel muted">开课单位</text>{{detail.department}}</view>
+    <view class="bodyMedium infoLine" wx:if="{{detail.capacity&&!detail.archive}}"><text class="metaLabel muted">剩余名额</text>{{detail.remaining}} / {{detail.capacity}}</view>
+    <view class="bodyMedium infoLine" wx:if="{{!detail.time&&detail.note}}">{{detail.note}}</view>
+   </block>
+   <block wx:elif="{{sheet==='选课说明'}}">
+    <view class="surface row instructions" bindtap="preference">
+      <view class="grow"><view class="heading">填报志愿</view><view class="bodySmall muted">抽签轮次开启，先选先得轮次关闭。提交志愿后由学校统一处理结果。</view></view>
+      <view class="row preferenceTrack {{preference?'enabledTrack':''}}" style="{{preference?'background:'+accent:''}}"><view class="preferenceThumb"/></view>
+    </view>
+    <view class="surface roundInfo">
+     <view class="roundLine"><text class="labelLarge muted">批次</text><text class="bodyMedium grow">{{round.name}}</text></view>
+     <view wx:if="{{round.term}}" class="roundLine"><text class="labelLarge muted">学期</text><text class="bodyMedium grow">{{round.term}}</text></view>
+     <view wx:if="{{round.start||round.end}}" class="roundLine"><text class="labelLarge muted">开放时间</text><text class="bodyMedium grow">{{round.start}} 至 {{round.end}}</text></view>
+    </view>
+   </block>
+   <block wx:elif="{{sheet==='筛选课程'}}">
+    <view class="row fieldBox filterField {{focusedInput==='f4'?'fieldActive':''}}">
+     <image class="icon" src="/assets/{{dark?'night/':''}}Search.svg"/>
+     <input mark:control="true" class="grow" bindfocus="focusField" bindblur="blurField" data-focus="f4" placeholder="输入教师姓名或课程名称" value="{{draft.teacher}}" bindinput="teacher"/>
+     <image wx:if="{{draft.teacher}}" class="icon hit" catchtap="clearTeacher" aria-label="清除搜索" src="/assets/{{dark?'night/':''}}Close.svg"/>
+    </view>
+    <view wx:if="{{category===2}}" class="filterGroup">
+     <view class="row"><text class="labelLarge grow">校区</text></view>
+     <view class="row filterGrid">
+      <view class="center filterSlot" style="width:{{filterWidth>=244?33.33:100}}%" wx:for="{{campuses}}" wx:key="*this">
+       <view mark:ink="filterOption:12" class="center filterOption labelLarge " style="{{draft.campus===index?'background:'+primaryText+';color:'+onPrimary:''}}" aria-label="{{item}}" data-i="{{index}}" data-k="campus" bindtap="pickChip">{{index?item:'不限'}}</view>
+      </view>
+     </view>
+    </view>
+    <view  class="filterGroup">
+     <view class="row"><text class="labelLarge grow">星期</text><text class="labelMedium muted" wx:if="{{!draft.day}}">不限</text></view>
+     <view class="row filterGrid">
+      <view class="center filterSlot" style="width:{{filterWidth>=328?14.285:25}}%" wx:for="{{days}}" wx:key="*this" wx:if="{{index>0}}">
+       <view mark:ink="filterOption:99" class="center filterOption labelLarge roundOption" style="{{draft.day===index?'background:'+primaryText+';color:'+onPrimary:''}}" aria-label="{{item}}" data-i="{{index}}" data-k="day" bindtap="pickChip">{{weekdays[index-1]}}</view>
+      </view>
+     </view>
+    </view>
+    <view  class="filterGroup">
+     <view class="row"><text class="labelLarge grow">节次</text><text class="labelMedium muted" wx:if="{{!draft.section}}">不限</text></view>
+     <view class="row filterGrid">
+      <view class="center filterSlot" style="width:{{filterWidth>=238?33.33:50}}%" wx:for="{{periods}}" wx:key="*this" wx:if="{{index>0}}">
+       <view mark:ink="filterOption:12" class="center filterOption labelLarge " style="{{draft.section===index?'background:'+primaryText+';color:'+onPrimary:''}}" aria-label="{{item}}" data-i="{{index}}" data-k="section" bindtap="pickChip">{{item+' 节'}}</view>
+      </view>
+     </view>
+    </view>
+    <view class="row filterFlags">
+     <view wx:if="{{!preference}}" mark:ink="chip:8" class="row chip {{draft.full?'selectedChip':''}}" bindtap="flag" data-k="full"><image wx:if="{{draft.full}}" class="flagCheck" src="/assets/{{dark?'night/':''}}Check.svg"/>只看有余位</view>
+     <view mark:ink="chip:8" class="row chip {{draft.conflict?'selectedChip':''}}" bindtap="flag" data-k="conflict"><image wx:if="{{draft.conflict}}" class="flagCheck" src="/assets/{{dark?'night/':''}}Check.svg"/>只看不冲突</view>
+    </view>
+   </block>
+   <block wx:else>
+    <view wx:if="{{sheet==='确认退课'}}" class="bodyMedium danger">退课后名额将释放，可能无法重新选回。</view>
+    <view class="bodyMedium">{{demo?'演示操作，仅影响本地数据':'将向教务系统提交以下课程，请核对批次、课程和教师。'}}　{{round.name}}</view>
+    <view wx:for="{{pending}}" wx:key="id" class="row detailLine removalCard surface">
+     <view class="grow"><view class="heading">{{item.title}}</view><view class="bodySmall">{{item.teacher}}　{{item.schedule}} {{item.place}}</view></view>
+     <picker wx:if="{{sheet==='提交志愿'}}" range="{{rankNames}}" data-i="{{index}}" value="{{ranks[index]}}" bindchange="rank"><text class="labelLarge" style="color:{{primaryText}}">{{rankNames[ranks[index]]}}</text></picker>
+    </view>
+   </block>
+    <view class="danger bodyMedium" wx:if="{{operationError&&!detail&&pending.length}}">{{operationError}}</view>
+   </view>
+  </scroll-view>
+  <view wx:if="{{sheet!=='选课说明'}}" style="{{sheet==='筛选课程'?'margin:0 -'+filterInset+'px;padding:12px '+filterInset+'px 0;':''}}" class="row panelButtons {{detail?'detailButtons':''}}">
+   <block wx:if="{{detail}}">
+    <view mark:ink="pillAction:99" wx:if="{{!detail.archive&&(detail.canDrop||current<2&&!detail.status)}}" class="center pillAction grow" bindtap="review" style="background:{{accent}}">{{detail.canDrop?'退课':preference?'提交志愿':'选课'}}</view>
+
+   </block>
+   <block wx:elif="{{sheet==='筛选课程'}}"><view class="center pillAction resetCourse" mark:ink="pillAction:99" bindtap="resetFilter">重置</view><view mark:ink="pillAction:99" class="center pillAction grow" style="background:{{primaryText}};color:{{onPrimary}}" bindtap="saveFilter">应用筛选</view></block>
+   <block wx:elif="{{sheet!=='选课说明'}}"><text class="plainAction" bindtap="back">{{sheet==='确认退课'?'保留课程':'取消'}}</text><view mark:ink="pillAction:99" class="center pillAction" style="background:{{accent}}" bindtap="submit">{{busy?'正在提交 '+completed+'/'+pending.length:sheet}}</view></block>
+  </view>
+ </view>
+</view>

@@ -1,0 +1,246 @@
+@import "./school-list.wxss";
+@import "./school-detail.wxss";
+@import "./school-filter.wxss";
+@import "./school-data.wxss";
+.grade, .levelRecord {
+  overflow: hidden;
+  position: relative;
+}
+.record.levelRecord {
+  padding: 16px;
+  border: 0.5px solid var(--outlineVariant);
+  transition: transform 145ms ease-out;
+}
+.levelRecord.levelPressed { transform: scale(0.98); }
+.levelDate { margin-top: 4px; }
+.levelFooter { margin-top: 12px; }
+.levelScore { font-size: 22px; line-height: 28px; }
+.levelArrow { width: 18px; height: 18px; }
+.grade {
+  margin: 0 16px 12px;
+  padding: 10px 12px;
+  min-height: 48px;
+  box-sizing: border-box;
+  border: 0.5px solid var(--outlineVariant);
+  border-radius: 12px;
+}
+.line {
+  margin-top: 2px;
+}
+.score {
+  margin-left: 8px;
+  max-width: 100px;
+  font-size: 16px;
+  line-height: 24px;
+  text-align: right;
+}
+.mini {
+  height: 17px;
+  width: 17px;
+  margin-right: 5px;
+}
+.termLine {
+  padding: 0 16px;
+  min-height: 42px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.record {
+  padding: 14px 16px;
+  margin: 0 16px 12px;
+  border-radius: 16px;
+}
+.attempt {
+  padding: 14px;
+  margin-bottom: 8px;
+}
+.featured {
+  background: var(--tertiaryContainer);
+  color: var(--onTertiaryContainer);
+}
+.dark .featured {
+  background: var(--tertiaryContainer);
+  color: var(--onTertiaryContainer);
+}
+.countdown,
+.tag {
+  border-radius: 8px;
+  padding: 3px 7px;
+  background: var(--tertiary);
+  color: white;
+}
+.tag {
+  margin-right: 6px;
+}
+.fact {
+  margin-top: 9px;
+  line-height: 22px;
+}
+.factIcon {
+  width: 22px;
+  height: 22px;
+  margin-right: 12px;
+}
+.emphasis {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
+}
+.errorLine {
+  margin: 12px 16px;
+  padding: 12px;
+}
+.weekHeader,
+.weekRow {
+  padding: 0 10px;
+}
+.weekHeader {
+  min-height: 38px;
+}
+.weekNo {
+  width: 46px;
+  text-align: center;
+}
+.align {
+  text-align: center;
+}
+.month {
+  padding: 12px 16px 4px;
+}
+.weekRow {
+  height: 58px;
+}
+.cell {
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  font-size: 16px;
+}
+.weekHeader,
+.weekRow {
+  padding: 0 6px;
+  margin: 0 10px;
+}
+.weekRow {
+  height: 60px;
+  border-radius: 16px;
+}
+.weekBadge {
+  background: var(--surfaceContainer);
+  border-radius: 7px;
+  width: 38px;
+  font-size: 11px;
+  line-height: 20px;
+}
+.weekHeader .weekNo {
+  width: 38px;
+}
+.currentRow {
+  background: #e9edff;
+}
+.currentRow .weekBadge {
+  background: var(--primaryContainer);
+}
+.dark .currentRow,
+.dark .weekBadge {
+  background: var(--secondaryContainer);
+}
+.month {
+  height: 44px;
+  padding: 0 16px;
+  line-height: 44px;
+}
+.cell {
+  width: 30px;
+  height: 30px;
+}
+.termLine {
+  padding: 4px 16px 8px;
+}
+.termLine .labelLarge {
+  border: 1px solid var(--outlineVariant);
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+
+.examLine .chip {
+  margin: 4px 0;
+  min-width: 44px;
+  justify-content: center;
+  padding: 0 6px;
+}
+.examLine .labelLarge {
+  padding: 5px 7px;
+}
+
+.record .heading.grow {
+  margin-right: 10px;
+}
+.record .labelLarge {
+  flex-shrink: 0;
+}
+
+.dark .grade,
+.dark .weekHeader,
+.dark .termLine .labelLarge {
+  border-color: var(--outlineVariant);
+}
+.dark .currentRow .weekBadge {
+  background: var(--primaryContainer);
+}
+
+.resultBadge{position:relative;width:40px;height:40px;margin-right:12px;flex-shrink:0}
+
+.firstResult { margin-top: 16px; }
+/* 32px visual chip centered within the 48px Material touch target. */
+.chips.gradeFilters { padding: 0 16px; }
+.gradeFilters .chip { margin: 8px 8px 8px 0; }
+.gradeSearch .searchBox { margin: 8px 16px 0; }
+.levelSearch .searchBox { margin: 8px 16px; }
+
+.listState {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 24px;
+  text-align: center;
+  line-height: 24px;
+}
+
+.scrim.transcriptDialog { align-items: center; padding: 0 24px; }
+.panel.transcriptBox { border-radius: 28px; background: var(--surfaceContainerHigh); padding: 24px; max-width: 560px; }
+.gradeHeader { font-size: 22px; line-height: 28px; padding: 4px; }
+.transcriptBody { padding: 8px 4px 12px; }
+.transcriptBody .gradeHeader { padding: 0 0 4px; }
+.gradeDate { margin: 6px 0 16px; }
+.gradeValues { margin-top: 16px; }
+.gradeValue { font-size: 16px; font-weight: 500; line-height: 24px; }
+.historyValues { margin: 4px 0 12px; }
+.gradeSection { margin: 16px 0 4px; }
+.historyRow { min-height: 52px; }
+.gradeInfo { padding: 6px 0; }
+.gradeInfo .grow { text-align: right; margin-left: 12px; }
+
+.scrim.transcriptDialog .transcriptBox { align-self: center; }
+.row.termLine.examLine { justify-content: flex-start; gap: 4px; padding: 0 10px 4px; }
+.record.examCard { padding: 12px 14px; margin-bottom: 10px; }
+.examCard .fact { margin-top: 7px; line-height: 19px; }
+.examCard .factIcon { width: 18px; height: 18px; margin-right: 9px; }
+.examCard .countdown { color: var(--onTertiary); }
+.monthRule { height: 1rpx; background: var(--outlineVariant); margin-left: 12px; }
+.dateCell { position: relative; height: 100%; }
+.otherMonth, .holidayBand { position: absolute; font-size: 9px; line-height: 14px; }
+.otherMonth { top: 2px; color: var(--onSurfaceVariant); }
+.holidayBand { bottom: 2px; left: 0; text-align: center; border-radius: 8px; background: var(--tertiaryContainer); color: var(--onTertiaryContainer); white-space: nowrap; }
+.holidayBand.workDay { background: var(--secondaryContainer); color: var(--onSecondaryContainer); }
+
+.guestExams { flex-direction: column; gap: 16px; }
+.examCheck { min-height: 44px; gap: 8px; }
+.examSource { margin: 8px 0; border-radius: 16px; padding: 8px 12px; }
+.examSourceLine { min-height: 44px; }
+.examTimeBox { background: var(--primaryContainer); color: var(--onPrimaryContainer); padding: 16px; margin-bottom: 20px; border-radius: 16px; }
+.examTimeValue { font-size: 28px; line-height: 36px; margin: 8px 0; }
+.examLocation { font-size: 22px; line-height: 28px; margin: 6px 0; flex-wrap: wrap; }
+.examCard .tag { color: var(--onTertiary); }
+.calendarTerm { min-height: 48px; }
+.calendarWidth { width: 100%; box-sizing: border-box; max-width: 860px; margin: 0 auto; }
+.examTerm .chipArrow { width: 16px; height: 16px; }

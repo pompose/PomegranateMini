@@ -1,0 +1,6 @@
+<template name="achievementStatus">
+  <view class="row labelMedium achievementStatus {{result.earned===null||result.required===null?'pendingCredit':result.earned>=result.required?'metCredit':'missingCredit'}}">
+    <view class="statusSymbol"><pom-icon name="{{result.earned!==null&&result.required!==null&&result.earned>=result.required?'CreditMet':'CreditPending'}}" tint="{{result.earned===null||result.required===null?colors.onSurfaceVariant:result.earned>=result.required?colors.onSecondaryContainer:colors.onTertiaryContainer}}"/></view>
+    {{result.earned===null||result.required===null?'进度待确认':result.earned>=result.required?'已达要求':'未达要求'}}
+  </view>
+</template>

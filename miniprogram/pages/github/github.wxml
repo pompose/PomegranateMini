@@ -1,0 +1,7 @@
+<web-view wx:if="{{!failed}}" src="{{projectUrl}}" binderror="loadFailed"/>
+<view wx:else class="projectError" style="{{themeStyle}}">
+  <view class="heading">微信暂时无法打开 GitHub</view>
+  <text selectable class="bodyMedium muted">{{projectUrl}}</text>
+  <button bindtap="copyProject">复制链接</button>
+  <button bindtap="retry">重试</button>
+</view>

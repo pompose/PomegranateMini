@@ -1,0 +1,51 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/enroll/enroll",
+    "pages/program/program",
+    "pages/activity/activity",
+    "pages/github/github",
+    "pages/web/web"
+  ],
+  "subPackages": [
+    {
+      "root": "pages/feature",
+      "pages": [
+        "feature"
+      ]
+    },
+    {
+      "root": "pages/study",
+      "pages": [
+        "study"
+      ]
+    }
+  ],
+  "darkmode": true,
+  "usingComponents": {
+    "pom-icon": "/components/pom-icon/index",
+    "pom-loading": "/components/pom-loading/index",
+    "pom-tab-rail": "/components/pom-tab-rail/index"
+  },
+  "window": {
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#fbf9ff",
+    "backgroundColorBottom": "#fbf9ff",
+    "navigationStyle": "custom"
+  },
+  "style": "v2",
+  "renderer": "skyline",
+  "rendererOptions": {
+    "skyline": {
+      "defaultDisplayBlock": true,
+      "defaultContentBox": true,
+      "tagNameStyleIsolation": "legacy",
+      "disableABTest": true,
+      "sdkVersionBegin": "3.0.0",
+      "sdkVersionEnd": "15.255.255"
+    }
+  },
+  "componentFramework": "glass-easel",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,7 @@
+.schoolImport { height: 48px; padding: 0 12px; margin-right: -8px; }
+.schoolFolder { width: 17px; height: 12px; border-radius: 2px; background: currentColor; margin-right: 8px; position: relative; }
+.schoolFolder::before { content:''; position:absolute; top:-2px; width:8px; height:3px; background:currentColor; border-radius:2px; }
+.schoolLocal { border-radius: 16px; padding: 12px 8px 12px 16px; min-height: 52px; }
+.schoolTotals { margin-top: 4px; }
+.schoolTool { width: 44px; height: 48px; }
+.schoolDownload { height: 22px; border-bottom: 2px solid; }

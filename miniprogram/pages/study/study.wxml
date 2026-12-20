@@ -1,0 +1,127 @@
+<import src="../../header.wxml"/>
+<view mark:layer="{{prompt?'prompt':schoolMenu?'schoolMenu':sheet||'page'}}" bindtouchstart="beginWave" bindtouchmove="moveWave" bindtouchend="endWave" bindtouchcancel="stopWave" class="root {{layerTransition}} {{dark?'dark':''}}" style="{{themeStyle}}padding-top:{{top}}px">
+  <block wx:if="{{title==='全校课表'}}"><include src="school-header.wxml"/></block>
+  <block wx:else><include src="../../header.wxml"/></block>
+  <view wx:if="{{title==='成绩'}}" class="row tabs">
+    <view mark:local="tabInkHost{{index}}" wx:for="{{tabs}}" wx:key="*this" bindtap="pagerTap" data-handler="changeLevel" data-i="{{index}}" class="center tab tabInkHost{{index}}">
+      <text class="labelLarge tabLabel" style="color:{{(tabPreview>=0?tabPreview===index:level===!!index)?primaryText:('var(--onSurfaceVariant)')}}">{{item}}</text>
+    <template wx:if="{{wave.local==='tabInkHost'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
+    <pom-tab-rail id="pagerRail" color="{{primaryText}}" offset="{{((level)?(barSpace+capWidth>560?280:(barSpace+capWidth)/2):0)}}" scale="1"/>
+  </view>
+  <view wx:if="{{title==='成绩'&&!error&&(!loading||pulling)}}" class="tabsShade"/>
+  <view wx:if="{{(title==='成绩'&&!error&&(!loading||pulling))||searchVisible}}" class="row {{title==='成绩'?(level?'levelSearch':'gradeSearch'):''}}">
+    <view class="row searchBox grow {{focusedInput==='f27'?'fieldActive':''}}">
+    <image class="icon" src="/assets/{{dark?'night/':''}}Search.svg"/>
+    <input bindfocus="focusField" bindblur="blurField" data-focus="{{'f27'}}" class="grow" value="{{word}}" bindinput="type" confirm-type="search" placeholder="{{title==='成绩'?(level?'搜索考试名称、成绩或日期':'搜索课程或课程编号'):title==='考试安排'?'搜索课程、编号、考场或日期':'搜索课程、教师、教室或班级'}}"/>
+    <image wx:if="{{word}}" class="icon" src="/assets/{{dark?'night/':''}}Close.svg" bindtap="reset"/>
+    </view>
+  </view>
+  <view wx:if="{{title==='成绩'&&!level&&!error&&(!loading||pulling)}}" class="row chips gradeFilters">
+    <picker range="{{gradeTerms}}" value="{{gradeIndex}}" bindchange="selectGrade">
+      <view class="row chip">{{gradeTerms[gradeIndex]||'全部学期'}}<image class="chipArrow" src="/assets/{{dark?'night/':''}}ExpandMore.svg"/></view>
+    </picker>
+    <view mark:ink="chip:8" class="row chip {{failedOnly?'selectedChip':''}}" bindtap="toggleFailed"><image class="mini" src="/assets/{{dark?'night/':''}}{{failedOnly?'Check':'FilterAlt'}}.svg"/>未通过</view>
+  </view>
+  <view wx:if="{{title!=='成绩'&&title!=='全校课表'}}" class="row termLine {{title==='考试安排'?'queryEdge examLine':''}}">
+    <view wx:if="{{title==='校历'}}" class="row labelLarge" mark:ink="labelLarge:8" bindtap="calendarMenu">{{term}}<image class="chipArrow" src="/assets/{{dark?'night/':''}}ExpandMore.svg"/></view>
+    <text wx:if="{{title==='校历'}}" class="bodySmall" style="{{selection?'color:'+primaryText:''}}">{{caption}}</text>
+    <block wx:elif="{{title==='考试安排'}}">
+      <view class="row chip examTerm" bindtap="manageExams" mark:ink="chip:8">{{term}}<image class="chipArrow" src="/assets/{{dark?'night/':''}}ExpandMore.svg"/></view>
+      <view mark:ink="chip:8" wx:for="{{filters}}" wx:key="*this" class="row chip {{filter===index?'selectedChip':''}}" data-i="{{index}}" bindtap="selectFilter">{{item}}</view>
+    </block>
+  </view>
+  <view wx:if="{{title==='校历'}}" class="row weekHeader labelMedium calendarWidth">
+    <text class="weekNo">周次</text><text wx:for="{{weekdays}}" wx:key="*this" class="grow align" style="{{index>4?'color:'+primaryText:''}}">{{item}}</text>
+  </view>
+  <template is="syncStamp" data="{{syncText,syncVisible,pulling}}"/>
+  <template is="toolbarShadow"/>
+    <view wx:if="{{error}}" class="row errorLine surface">
+      <text class="grow bodyMedium">{{error}}</text>
+      <text wx:if="{{!logged||needsLogin}}" bindtap="login" class="plainAction" style="color:{{primaryText}}">登录</text>
+      <text wx:else bindtap="reload" class="plainAction" style="color:{{primaryText}}">重试</text>
+    </view>
+  <template wx:if="{{pullVisible}}" is="pullIndicator" data="{{pullOffset,pullRunning,pullMoving,pullContainer,pullInk}}"/>
+  <scroll-view show-scrollbar="{{false}}" wx:if="{{title==='校历'&&calendar.length}}" type="list" scroll-y="{{!pullMoving}}" class="grow" id="refreshCalendar" bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel" data-refresh="{{pulling||(refreshable&&logged&&!needsLogin&&!sheet&&!schoolBatch&&!loading)}}" style="height:0" scroll-into-view="{{calendarAnchor}}" enhanced bounces="{{false}}">
+      <view wx:for="{{calendar}}" wx:key="week" id="week{{item.week}}" class="calendarWidth">
+        <view wx:if="{{item.month}}" class="heading month row">{{item.month}}<view class="grow monthRule"/></view>
+        <view class="row weekRow {{item.highlight?'currentRow':''}}">
+          <text class="weekNo labelMedium weekBadge" style="{{item.highlight?'background:'+colors.primary+';color:'+colors.onPrimary:''}}">{{item.week}} 周</text>
+          <view wx:for="{{item.days}}" wx:for-item="d" wx:for-index="weekday" wx:key="value" class="grow center dateCell" data-day="{{d.day?d.value:''}}" bindtap="selectDay">
+            <text wx:if="{{d.previous}}" class="otherMonth">{{d.previous}}</text>
+            <view class="center cell {{selection===d.value?'selectedChip':''}}" style="{{d.today&&d.day?'background:'+accent+';color:var(--onPrimary)':weekday>4?'color:'+primaryText:''}}">{{d.day}}</view>
+            <view wx:if="{{d.holiday}}" class="holidayBand {{d.work?'workDay':''}}" style="width:{{d.span*100}}%">{{d.holiday}}</view>
+          </view>
+        </view>
+      </view>
+   <view aria-hidden="true" style="height:{{bottom+16}}px;flex-shrink:0"/>
+  </scroll-view>
+  <swiper disable-touch="{{!!(pullMoving||pullRunning)}}" wx:elif="{{title==='成绩'}}" class="grow" style="width:100%" current="{{level?1:0}}" duration="{{260}}" bindchange="pagerChanged" bindtouchstart="pagerDown" bindtouchmove="pagerMove" bindtouchend="pagerUp" bindtouchcancel="pagerUp" bindtransition="pagerTransition" bindanimationfinish="pagerSettled">
+   <swiper-item catchtouchmove="{{pullMoving||pullRunning?'blockSwipe':''}}" wx:for="{{tabs}}" wx:for-index="gradePage" wx:key="*this">
+  <scroll-view show-scrollbar="{{false}}" type="list" scroll-y="{{!pullMoving}}" id="refresh{{gradePage}}" data-lane="{{gradePage}}" bindscroll="resultScroll" scroll-top="{{resultY[gradePage]}}" scroll-with-animation bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel" data-refresh="{{(level===!!gradePage)&&(pulling||(refreshable&&logged&&!needsLogin&&!sheet&&!schoolBatch&&!loading))}}" style="height:100%" enhanced bounces="{{false}}">
+    <view wx:if="{{level===!!gradePage&&loading&&!pulling}}" class="center listState"><pom-loading color="{{primaryText}}"/></view>
+    <view wx:elif="{{level===!!gradePage&&empty&&!error}}" class="center listState">{{empty}}</view>
+    <view wx:elif="{{level!==!!gradePage&&gradePending}}" class="center listState"><pom-loading color="{{primaryText}}"/></view>
+    <view wx:elif="{{level!==!!gradePage&&gradePreviewError}}" class="center listState">{{gradePreviewError}}</view>
+    <view wx:elif="{{level!==!!gradePage&&!(gradePage?levels.length:groups.length)}}" class="center listState">{{gradePage?'没有匹配的等级成绩':'没有匹配的课程成绩'}}</view>
+      <block wx:elif="{{!gradePage}}">
+        <view mark:local="gradeInk{{index}}" wx:for="{{groups}}" wx:key="id" class="row surface grade gradeInk{{index}} {{!index?'firstResult':''}}" data-i="{{index}}" bindtap="view">
+          <view class="grow">
+            <view class="heading">{{item.title}}</view>
+            <block wx:if="{{!compactGrades}}"><view class="bodySmall muted line">{{item.description}}</view><view class="bodySmall muted line">{{item.summary}}</view></block>
+          </view>
+          <text class="score {{item.failed?'danger':''}}" style="{{item.failed?'':'color:'+primaryText}}">{{item.score}}</text>
+          <template wx:if="{{wave.local==='gradeInk'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/>
+        </view>
+      </block>
+      <block wx:else>
+        <view wx:for="{{levels}}" wx:key="index" class="surface record levelRecord levelInk{{index}} {{!index?'firstResult':''}}" mark:local="levelInk{{index}}" data-i="{{index}}" data-badge="{{index}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="view" hover-class="levelPressed" hover-start-time="0" hover-stay-time="90">
+          <view class="row">
+            <view class="center resultBadge"><view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(index%4)}}%;top:{{badgeId===index?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[index%3]}}"/></view></view><view class="icon" style="position:relative"><pom-icon name="Verified" tint="{{badgeInks[index%3]}}"/></view></view>
+            <view class="grow"><view class="heading">{{item.title}}</view><view class="bodyMedium muted levelDate">{{item.detail}}</view></view>
+          </view>
+          <view class="row levelFooter">
+            <text class="grow levelScore" style="color:{{primaryText}}">{{item.value}}</text>
+            <view class="levelArrow"><pom-icon name="ArrowForward" tint="{{colors.onSurfaceVariant}}"/></view>
+          </view>
+          <template wx:if="{{wave.local==='levelInk'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/>
+        </view>
+      </block>
+   <view wx:if="{{gradePage?levels.length:groups.length}}" aria-hidden="true" style="height:{{bottom+4}}px;flex-shrink:0"/>
+  </scroll-view>
+   </swiper-item>
+  </swiper>
+  <scroll-view show-scrollbar="{{false}}" wx:else type="list" scroll-y="{{!pullMoving}}" id="refreshList" scroll-top="{{title==='考试安排'?resultY[0]:schoolY}}" scroll-with-animation="{{title==='考试安排'}}" bindscroll="trackSchool" bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel" data-refresh="{{pulling||(refreshable&&logged&&!needsLogin&&!sheet&&!schoolBatch&&!loading)}}" bindscrolltolower="more" class="grow" enhanced bounces="{{false}}">
+    <view wx:if="{{loading&&!pulling}}" class="center listState"><pom-loading color="{{primaryText}}"/></view>
+    <view wx:elif="{{title==='考试安排'&&!logged&&!examFileCount&&!examTotal&&!word}}" class="center listState guestExams">
+      <text>无需登录即可导入考试安排</text>
+      <view class="row pillAction" style="background:{{primaryText}};color:{{onPrimary}}" bindtap="importExams"><view class="schoolFolder"/>导入考试时间</view>
+      <view class="plainAction" style="color:{{primaryText}}" bindtap="login">登录教务系统</view>
+    </view>
+    <view wx:elif="{{empty&&!error}}" class="center listState">{{empty}}</view>
+    <block wx:elif="{{title==='考试安排'}}">
+      <view wx:for="{{exams}}" wx:key="index" class="record examCard surface {{!index?'firstResult':''}} {{item.featured?'featured':''}}" data-i="{{index}}" bindtap="view" hover-class="pressed">
+        <view class="row"><text class="heading grow">{{item.displayTitle||item.title}}<text class="bodySmall muted" wx:if="{{item.featured&&item.id}}">　课程编号 {{item.id}}</text></text><text wx:if="{{item.manual||item.imported}}" class="labelMedium tag">{{item.manual?'手动':'预排'}}</text>
+          <text wx:if="{{item.featured}}" class="labelMedium countdown">{{item.remaining}}</text><text wx:if="{{!item.featured}}" class="labelLarge" style="color:{{primaryText}}">{{item.from}}–{{item.to}}</text>
+        </view>
+        <block wx:if="{{item.featured}}">
+          <view class="row fact"><view class="factIcon"><pom-icon name="SchedulePink" tint="{{colors.tertiary}}"/></view><text class="emphasis">{{item.from}}–{{item.to}}</text><text class="bodySmall">　{{item.label}}</text></view>
+          <view wx:if="{{item.room||item.campus}}" class="row fact"><image class="factIcon" src="/assets/{{dark?'night/':''}}LocationOn.svg"/><text class="emphasis">{{item.displayRoom||item.room||item.campus}}</text><text wx:if="{{item.room}}" class="bodySmall">　{{item.campus}}</text></view>
+        </block>
+        <view wx:else class="bodyMedium muted fact">{{item.shortDate}}　{{item.campus}}{{item.campus&&item.room?' · ':''}}{{item.displayRoom||item.room}}</view>
+      </view>
+    </block>
+    <block wx:elif="{{title==='全校课表'}}"><include src="school-list.wxml"/></block>
+    <view wx:if="{{title==='考试安排'&&exams.length&&!loading}}" aria-hidden="true" style="height:{{bottom+4}}px;flex-shrink:0"/>
+  </scroll-view>
+  <view wx:if="{{title==='成绩'||title==='考试安排'}}" class="center backTopTarget {{resultTop[level?1:0]&&!error&&!loading?'topVisible':''}}" style="bottom:{{bottom+12}}px" bindtap="resultToTop" aria-label="回到顶部" aria-hidden="{{!resultTop[level?1:0]}}"><template is="backToTopIcon" data="{{dark,colors}}"/></view>
+  <block wx:if="{{title==='全校课表'&&sheet}}">
+   <block wx:if="{{sheet==='筛选'}}"><include src="school-filter.wxml"/></block>
+   <block wx:elif="{{sheet==='全校课程详情'}}"><include src="school-detail.wxml"/></block>
+   <block wx:elif="{{sheet==='本地课表'}}"><include src="school-data.wxml"/></block>
+   <block wx:else><include src="school-audit.wxml"/></block>
+  </block>
+  <block wx:else><include src="sheet.wxml"/></block>
+  <template wx:if="{{prompt}}" is="materialPrompt" data="{{prompt,accent,dark,primaryText}}"/>
+ <template is="touchRipple" data="{{wave,layer:prompt?'prompt':schoolMenu?'schoolMenu':sheet||'page'}}"/>
+ <page-container wx:if="{{!rearmingBack&&(prompt||sheet||schoolBatch)}}" show="{{true}}" overlay="{{false}}" duration="{{0}}" bindafterleave="nativeBack" custom-style="height:0;background:transparent;"/>
+</view>

@@ -1,0 +1,88 @@
+<view wx:if="{{title==='常用网站'}}" class="siteList">
+  <view wx:for="{{siteGroups}}" wx:key="title" wx:for-item="group">
+    <view class="heading muted siteHeading">{{group.title}}</view>
+    <view class="wrap siteGrid">
+      <view mark:ink="serviceCard:16" class="surface serviceCard siteCard {{siteStack?'':'row'}}" wx:for="{{group.items}}" wx:key="id" style="width:{{siteWidth}}px;margin-right:{{(index+1)%siteColumns?12:0}}px" data-badge="{{item.id}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="siteInfo" data-i="{{item.id}}" hover-class="pressed">
+        <view class="row {{siteStack?'':'grow'}}">
+          <view class="iconBox center"><view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(item.id%4)}}%;top:{{badgeId===item.id?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[item.id%3]}}"/></view></view><view class="icon foreground"><pom-icon name="{{item.icon}}" tint="{{badgeInks[item.id%3]}}"/></view></view>
+          <view class="grow">
+            <view class="heading siteTitle">{{item.title}}</view>
+            <view class="bodyMedium muted siteDomain {{siteStack?'siteTitle':'siteSingle'}}">{{item.domain}}</view>
+          </view>
+        </view>
+        <view class="row siteActions {{siteStack?'siteStack':''}}">
+          <view class="center siteCopy" catchtap="copySite" data-id="{{item.id}}" data-value="{{item.url}}" aria-label="复制{{item.title}}的链接">
+            <view class="siteGlyph" style="opacity:{{siteCopied['site'+item.id]?0:1}}"><pom-icon name="ContentCopy" tint="{{primaryText}}"/></view>
+            <view class="siteGlyph" style="opacity:{{siteCopied['site'+item.id]?1:0}}"><pom-icon name="Check" tint="{{primaryText}}"/></view>
+          </view>
+          <view class="center call" style="background:{{badgeColors[1]}}" aria-label="查看{{item.title}}的打开方式"><view class="icon"><pom-icon name="OpenInNew" tint="{{badgeInks[1]}}"/></view></view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
+<view wx:if="{{title==='登录'}}" class="loginForm">
+  <view wx:if="{{connection!==1&&!retryActivity}}" class="row bodyMedium"><text class="muted grow">{{vpnAccount?'WebVPN · '+vpnAccount:connection===2?'代理模式':'自动连接'}}</text><text class="plainAction" bindtap="go" data-name="WebVPN" style="color:{{primaryText}}">{{vpnAccount?'切换账号':'登录 WebVPN'}}</text></view>
+  <view class="row loginTargets"  wx:if="{{!retryActivity}}">
+    <view class="center grow loginTarget labelMedium" wx:for="{{loginTargets}}" wx:key="*this" bindtap="selectLoginTarget" data-i="{{index}}" aria-role="radio" aria-checked="{{loginTarget===index}}" style="{{loginTarget===index?'background:'+primaryText+';color:'+onPrimary:''}}">{{item}}</view>
+  </view>
+  <view class="row"><text class="labelLarge muted grow">学号</text>
+    <picker wx:if="{{loginIds.length&&!retryActivity}}" range="{{loginIds}}" bindchange="pickLoginId" disabled="{{submittingLogin}}"><view class="labelLarge plainAction" style="color:{{primaryText}}">选择已保存账号</view></picker>
+  </view>
+  <view class="row fieldBox {{focusedInput==='f7'?'fieldActive':''}}">
+    <image class="icon leading" src="/assets/{{dark?'night/':''}}PersonOutlineRounded.svg"/>
+    <input bindfocus="focusField" bindblur="blurField" data-focus="f7" class="grow" type="number" maxlength="11" bindinput="loginUserInput" placeholder="输入学号" placeholder-style="color:{{colors.onSurfaceVariant}}" value="{{user}}" disabled="{{submittingLogin||retryActivity}}" confirm-type="next"/>
+  </view>
+  <block wx:if="{{loginTarget!==2}}">
+  <view class="labelLarge muted">教务系统密码</view>
+  <view class="row fieldBox {{focusedInput==='f6'?'fieldActive':''}}">
+    <image class="icon leading" src="/assets/{{dark?'night/':''}}Security.svg"/>
+    <input wx:for="{{[passwordVersion]}}" wx:key="*this" bindfocus="focusField" bindblur="blurField" data-focus="f6" class="grow" data-k="password" bindinput="field" password="{{!showPassword}}" aria-label="教务系统密码" disabled="{{submittingLogin}}" confirm-type="next"/>
+    <image class="icon hit" bindtap="reveal" aria-label="{{showPassword?'隐藏密码':'显示密码'}}" src="/assets/{{dark?'night/':''}}{{showPassword?'VisibilityOff':'Visibility'}}.svg"/>
+  </view>
+  </block>
+  <block wx:if="{{loginTarget!==1}}">
+    <view class="labelLarge muted">第二课堂密码</view>
+    <view class="row fieldBox {{focusedInput==='activityPassword'?'fieldActive':''}}">
+      <image class="icon leading" src="/assets/{{dark?'night/':''}}Security.svg"/>
+      <input wx:for="{{[passwordVersion]}}" wx:key="*this" bindfocus="focusField" bindblur="blurField" data-focus="activityPassword" class="grow" data-k="activityPassword" bindinput="field" password="{{!showActivityPassword}}" placeholder="默认学号，可留空" disabled="{{submittingLogin}}"/>
+      <image class="icon hit" bindtap="revealActivity" aria-label="{{showActivityPassword?'隐藏密码':'显示密码'}}" src="/assets/{{dark?'night/':''}}{{showActivityPassword?'VisibilityOff':'Visibility'}}.svg"/>
+    </view>
+  </block>
+  <block wx:if="{{loginTarget!==2}}">
+  <view class="labelLarge muted">验证码</view>
+  <view class="row fieldBox loginCode {{focusedInput==='f5'?'fieldActive':''}}">
+    <view class="captcha center" bindtap="captcha" aria-label="验证码图片，点击刷新">
+      <pom-loading wx:if="{{loading&&!submittingLogin}}" size="{{24}}" color="{{primaryText}}"/>
+      <image wx:elif="{{captcha}}" mode="aspectFit" src="{{captcha}}" data-src="{{captcha}}" binderror="captchaFailed"/>
+      <text wx:else class="labelMedium">重试</text>
+    </view>
+    <input bindfocus="focusField" bindblur="blurField" data-focus="f5" class="grow" data-k="verify" value="{{verify}}" bindinput="field" maxlength="4" aria-label="验证码" disabled="{{loading||!captcha}}" confirm-type="done" bindconfirm="submit"/>
+  </view>
+  </block>
+  <view mark:ink="rememberId:8" class="row rememberId bodyMedium" bindtap="toggleSaveId" aria-role="checkbox" aria-checked="{{saveId}}">
+    <view class="icon"><pom-icon name="{{saveId?'CheckBoxRounded':'CheckBoxOutlineBlankRounded'}}" tint="{{primaryText}}"/></view>保存学号到本机
+  </view>
+  <view mark:ink="cta:99" class="cta center labelLarge {{loading?'loginBusy':''}}" aria-disabled="{{loading}}" bindtap="submit" style="background:{{accent}}">
+    <pom-loading wx:if="{{submittingLogin}}" size="{{24}}" color="{{colors.onPrimary}}"/>
+    <text>{{submittingLogin?'登录中':retryActivity?'重试第二课堂登录':loginTarget===2||loading||captcha?'登录':'重新获取验证码'}}</text>
+  </view>
+</view>
+<view wx:if="{{title==='OTP'}}" class="pad otpPage">
+  <view wx:if="{{otpError}}" class="error" bindtap="loadOtp">{{otpError}}　重试</view>
+  <view wx:elif="{{otpBusy}}" class="center"><pom-loading color="{{primaryText}}"/></view>
+  <view wx:elif="{{!codes.length}}" class="center otpBlank bodyMedium muted">暂无 OTP 账户，点击右下角按钮添加</view>
+  <view class="wrap">
+   <view wx:for="{{codes}}" wx:key="index" class="surface otpCard {{item.selected?'otpSelected':''}}" style="width:{{otpWidth}}px;margin-right:{{(index+1)%otpColumns?12:0}}px" data-i="{{index}}" bindlongpress="selectOtp" bindtap="otpTap">
+    <view class="row">
+      <image wx:if="{{otpSelection.length}}" class="icon otpCheck" src="/assets/{{dark?'night/':''}}{{item.selected?'CheckBox':'CheckBoxOutlineBlank'}}Rounded.svg"/>
+      <view class="grow"><view class="row"><text class="center otpLetter labelLarge">{{item.letter}}</text><text class="heading otpName">{{item.issuer||item.label}}</text></view><view class="bodyMedium muted otpName">{{item.label}}</view></view>
+      <text wx:if="{{otpWidth>=(item.code.length>6?324:284)}}" class="otpCode">{{item.display}}</text>
+      <image wx:if="{{!otpSelection.length}}" class="icon otpMenu" data-i="{{index}}" catchtap="otpMenu" src="/assets/{{dark?'night/':''}}MoreVert.svg" aria-label="{{item.issuer}} 的操作"/>
+    </view>
+    <view wx:if="{{otpWidth<(item.code.length>6?324:284)}}" class="otpCode otpStack">{{item.display}}</view>
+    <view class="row otpCountdown {{item.remaining<=5?'otpUrgent':''}}" aria-label="验证码将在 {{item.remaining}} 秒后刷新"><view class="grow trackLine"><view class="trackFill" style="width:{{item.progress}}%;transition-duration:{{item.reset?0:1000}}ms"/></view><text class="labelMedium otpTime">{{item.remaining}}s</text></view>
+   </view>
+  </view>
+  <view wx:if="{{!demo}}" class="hint">账户加密保存在本机。清理小程序数据前，请备份密钥。</view>
+</view>

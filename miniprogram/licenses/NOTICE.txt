@@ -1,0 +1,16 @@
+PomegranateMini is based on Pomegranate (see LICENSE in the repository root).
+
+Material icon SVGs in miniprogram/assets are adapted from AndroidX Compose Material Icons 1.7.8.
+Copyright 2025 The Android Open Source Project. Licensed under Apache License 2.0.
+Modifications: converted Kotlin vector instructions to SVG and applied theme colors.
+
+MaterialShapes outlines are exported from the project's AndroidX Compose Material 3 library as SVG paths (Apache License 2.0).
+
+miniprogram/utils/hct.js contains the HCT conversion subset of Google Material Color Utilities 0.3.0.
+Copyright 2021-2023 Google LLC. Apache License 2.0 (see Apache-2.0.txt).
+Source: https://github.com/material-foundation/material-color-utilities
+Modifications: bundled and minified for WeChat, with numeric seedHct and colorAt adapters.
+
+miniprogram/vendor/aes.js is from aes-js 3.1.2 by Richard Moore.
+The MIT copyright and permission notice is included in aes-js.txt.
+Source: https://github.com/ricmoo/aes-js

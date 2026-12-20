@@ -1,0 +1,25 @@
+<import src="../../header.wxml"/>
+<import src="achievement.wxml"/>
+<block wx:if="{{title==='学业进度'}}">
+  <view class="empty" wx:if="{{loading&&!list.length}}"><pom-loading color="{{primaryText}}"/></view>
+  <view class="empty" wx:elif="{{!list.length&&!error}}">暂无学业进度</view>
+  <view wx:elif="{{list.length}}" class="progressList">
+    <view wx:for="{{list}}" wx:key="index" class="surface achievementCard achievement{{fieldIndex}}-{{index}}"
+      mark:local="achievement{{fieldIndex}}-{{index}}" hover-class="achievementPressed" hover-start-time="0" hover-stay-time="90"
+      data-i="{{index}}" data-badge="{{fieldIndex+'-'+index}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="choose">
+      <view class="row">
+        <view class="center achievementBadge">
+          <view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(index%4)}}%;top:{{badgeId===fieldIndex+'-'+index?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[index%3]}}"/></view></view>
+          <view class="achievementIcon"><pom-icon name="TrendingUp" tint="{{badgeInks[index%3]}}"/></view>
+        </view>
+        <view class="grow"><view class="heading">{{item.title}}</view><view class="muted bodySmall courseCount">{{item.progress.courses.length}} 门课程</view></view>
+        <view class="achievementIcon progressArrow"><pom-icon name="ArrowForward" tint="{{colors.onSurfaceVariant}}"/></view>
+      </view>
+      <view class="row wrap achievementTotals">
+        <text class="heading">{{item.progress.earned===null?'—':item.progress.earned}} / {{item.progress.required===null?'—':item.progress.required}} 学分</text>
+        <template is="achievementStatus" data="{{result:item.progress,colors}}"/>
+      </view>
+      <template wx:if="{{wave.local==='achievement'+fieldIndex+'-'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/>
+    </view>
+  </view>
+</block>

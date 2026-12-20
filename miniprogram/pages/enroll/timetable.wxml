@@ -1,0 +1,31 @@
+<import src="../../header.wxml"/>
+<view wx:if="{{pane===current&&!loading?scheduleRows.length:previewSchedule.length}}" class="enrollWeek {{barSpace+capWidth>=716?'wideWeek':''}}">
+  <view class="row enrollDays">
+    <text class="periodGutter muted">节次</text>
+    <text class="weekSlot labelLarge" wx:for="{{weekdays}}" wx:key="*this">{{item}}</text>
+  </view>
+  <scroll-view class="grow" type="list" scroll-y enhanced bounces="{{false}}" show-scrollbar="{{false}}">
+    <view wx:for="{{pane===current&&!loading?scheduleRows:previewSchedule}}" wx:for-item="row" wx:for-index="r" wx:key="r" class="row enrollPeriod" style="height:calc({{100/(pane===current&&!loading?scheduleRows.length:previewSchedule.length)}}% - {{(bottom+8)/(pane===current&&!loading?scheduleRows.length:previewSchedule.length)}}px)">
+      <view wx:if="{{r}}" class="periodRule"/>
+      <view class="center periodGutter">
+        <text class="sectionNumber">{{cellClocks[r][0]}}</text>
+        <text wx:if="{{cellClocks[r][1]}}" class="muted sectionClock">{{cellClocks[r][1]}}</text>
+        <text wx:if="{{cellClocks[r][2]}}" class="muted sectionClock">{{cellClocks[r][2]}}</text>
+      </view>
+      <block wx:for="{{row}}" wx:key="index" wx:if="{{index}}">
+        <view wx:if="{{item}}" class="weekSlot cellSlot">
+          <view wx:if="{{cellFaces[r][index].count>1}}" class="cellEdge" style="background-color:{{dark?colors.outline:colors.outlineVariant}}"/>
+          <view mark:lesson="subjectTile{{r}}-{{index}}" class="weekSubject {{classicCells?'classicCard':''}} subjectTile{{r}}-{{index}}" style="background-color:{{cellColors[r][index]}}" data-r="{{r}}" data-col="{{index}}" bindtap="showCell">
+            <text class="cellName">{{cellFaces[r][index].title}}</text>
+            <text wx:if="{{cellFaces[r][index].room}}" class="cellRoom" style="color:{{classicCells?colors.primary:colors.onSurfaceVariant}}">{{cellFaces[r][index].room}}</text>
+            <template is="lessonFeedback" data="{{wave,target:'subjectTile'+r+'-'+index}}"/>
+          </view>
+        </view>
+        <view wx:else class="weekSlot"/>
+      </block>
+    </view>
+    <view aria-hidden="true" style="height:{{bottom+8}}px"/>
+  </scroll-view>
+</view>
+<view wx:elif="{{pane===current&&loading||pane!==current}}" class="center enrollWeek"><pom-loading size="{{32}}" color="{{primaryText}}"/></view>
+<view wx:elif="{{!error}}" class="center enrollWeek muted bodyMedium">暂无已选课程安排</view>

@@ -1,0 +1,105 @@
+<view wx:if="{{detail||sheet==='课程概览'}}" class="scrim transcriptDialog" bindtap="back">
+  <view class="panel transcriptBox" catchtap="noop">
+    <block wx:if="{{detail}}">
+      <view class="recordTitle">{{detail.title}}</view>
+      <view class="bodyMedium muted gradeDate">{{detail.detail}}</view>
+      <view class="labelLarge muted">考试成绩</view>
+      <view class="gradeValue" style="color:{{primaryText}}">{{detail.value||detail.more}}</view>
+    </block>
+    <block wx:else>
+      <view class="recordTitle">课程概览</view>
+      <view class="bodyMedium gradeDate">{{total}} 门课程，已通过 {{passed}} 门，未通过 {{total-passed}} 门</view>
+      <view class="row panelButtons"><view class="plainAction" bindtap="close" style="color:{{primaryText}}">知道了</view></view>
+    </block>
+  </view>
+</view>
+<view wx:elif="{{sheet}}" class="scrim" bindtap="back">
+  <view class="panel" catchtap="noop" bindtouchstart="sheetStart" bindtouchmove="sheetMove" bindtouchend="sheetEnd" bindtouchcancel="sheetCancel" style="padding-bottom:{{bottom+12}}px;{{sheetStyle}}">
+    <view class="grabber"/><view wx:if="{{sheet==='考试详情'}}" class="row panelHeader">
+      <view class="grow"><view class="recordTitle">{{exam.displayTitle||exam.title}}</view>
+        <view class="bodySmall muted" wx:if="{{exam.displayTitle&&exam.title!==exam.displayTitle}}">原始名称：{{exam.title}}</view>
+        <view class="bodySmall muted" wx:if="{{exam.id}}">课程编号 {{exam.id}}</view>
+      </view>
+      <image class="icon hit" bindtap="back" src="/assets/{{dark?'night/':''}}Close.svg"/>
+    </view><view wx:elif="{{attempts.length}}" class="gradeHeader">成绩详情</view><view wx:else class="row panelHeader"><view class="grow heading">{{sheet}}</view><image class="icon hit" bindtap="back" src="/assets/{{dark?'night/':''}}Close.svg"/></view>
+    <scroll-view id="sheetList3" mark:sheetlist="sheetList3" bindscroll="sheetScroll" bindscrolltolower="moreOptions" show-scrollbar="{{false}}" enhanced bounces="{{false}}" scroll-y="{{!sheetDragging}}" type="list" style="height:{{editing||sheet==='切换学期'||sheet==='学期与考试安排'||sheet==='集中考试安排'||sheet==='手动添加'?'64':sheet==='考试详情'?(examClasses?'56':'36'):attempts.length?(attempts.length>1?'64':'49'):'30'}}vh">
+      <block wx:if="{{sheet==='学期与考试安排'||sheet==='集中考试安排'||sheet==='手动添加'}}"><include src="exam-data.wxml"/></block>
+      <block wx:elif="{{sheet==='切换学期'&&title==='校历'}}">
+        <view wx:for="{{calendarTerms}}" wx:key="term" class="row examSource calendarTerm {{item.term===term?'selectedChip':'surface'}}" data-i="{{index}}" bindtap="schoolTerm" mark:ink="calendarTerm:16">
+          <view class="grow">
+            <view class="bodyLarge">{{item.term}}</view>
+            <text wx:if="{{item.current}}" class="labelMedium" style="color:{{primaryText}}">本学期</text>
+            <text wx:if="{{item.saved}}" class="labelMedium muted">已保存到本机</text>
+          </view>
+          <image wx:if="{{item.term===term}}" class="icon" src="/assets/{{dark?'night/':''}}Check.svg"/>
+          <view wx:if="{{item.saved&&!item.current}}" class="center schoolTool" data-term="{{item.term}}" catchtap="deleteCalendar" aria-label="删除 {{item.term}} 的校历缓存"><image class="icon" src="/assets/{{dark?'night/':''}}DeleteOutline.svg"/></view>
+        </view>
+      </block>
+      <block wx:elif="{{sheet==='切换学期'}}">
+        <view wx:for="{{terms}}" wx:key="*this" class="row fieldBox {{termIndex===index?'selectedChip':''}}" data-i="{{index}}" bindtap="schoolTerm">{{item}}</view>
+      </block>
+      <block wx:elif="{{editing}}">
+        <view class="row bodyMedium"><text class="grow muted">{{term}}</text>
+          <picker range="{{examCourses}}" bindchange="pickCourse" disabled="{{!examCourses.length}}"><view class="plainAction" style="color:{{examCourses.length?primaryText:colors.onSurfaceVariant}}">从课表选择</view></picker>
+        </view>
+        <view wx:if="{{examHasCourses}}" class="row examCheck bodyMedium" bindtap="toggleScheduled">
+          <view class="icon"><pom-icon name="{{hideScheduled?'CheckBoxRounded':'CheckBoxOutlineBlankRounded'}}" tint="{{primaryText}}"/></view>隐藏已有考试的课程
+        </view>
+        <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f26'}}" class="fieldBox {{focusedInput==='f26'?'fieldActive':''}}" data-k="title" value="{{exam.title}}" placeholder="课程名称" bindinput="changeExam"/>
+        <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f25'}}" class="fieldBox {{focusedInput==='f25'?'fieldActive':''}}" data-k="id" value="{{exam.id}}" placeholder="课程编号（选填）" bindinput="changeExam"/>
+        <view wx:if="{{examConflict}}" class="bodySmall" style="color:{{colors.tertiary}}">教务已公布该课程的考试，列表将优先显示教务安排。</view>
+        <view class="bodySmall muted">{{cetHint||'输入 CET4 或 CET6 可自动填写笔试时间。'}}</view>
+        <picker mode="date" value="{{exam.date}}" data-k="date" bindchange="changeExam"><view class="row fieldBox">考试日期　{{exam.date}}</view></picker>
+        <view class="row">
+          <picker class="grow" mode="time" value="{{exam.from}}" data-k="from" bindchange="changeExam"><view class="row fieldBox">开始　{{exam.from}}</view></picker>
+          <picker class="grow" mode="time" value="{{exam.to}}" data-k="to" bindchange="changeExam"><view class="row fieldBox">结束　{{exam.to}}</view></picker>
+        </view>
+        <view class="row examCheck"><text class="grow bodyMedium">校区</text>
+          <view wx:for="{{['广州校区','佛山校区']}}" wx:key="*this" class="row chip {{exam.campus===item?'selectedChip':''}}" data-campus="{{item}}" bindtap="changeCampus">{{item}}</view>
+        </view>
+        <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f24'}}" class="fieldBox {{focusedInput==='f24'?'fieldActive':''}}" value="{{exam.room}}" placeholder="考场" data-k="room" bindinput="changeExam"/>
+      </block>
+      <block wx:elif="{{sheet==='考试详情'}}">
+        <view class="examTimeBox">
+          <view class="row labelLarge"><text class="grow">考试时间</text>{{exam.remaining}}</view>
+          <view class="examTimeValue">{{exam.from}}–{{exam.to}}</view><text class="bodyLarge">{{exam.label||exam.date}}</text>
+        </view>
+        <block wx:if="{{exam.room||exam.campus}}">
+          <view class="labelLarge muted fact">{{exam.imported?'校区':'考场'}}</view>
+          <view class="row examLocation" bindtap="examMap" style="color:{{exam.room?primaryText:colors.onSurface}}">{{exam.campus}}{{exam.room&&exam.campus?' · ':''}}{{exam.displayRoom||exam.room}}
+            <view wx:if="{{exam.room}}" class="icon"><pom-icon name="LocationOn" tint="{{primaryText}}"/></view>
+          </view>
+          <view wx:if="{{exam.displayRoom&&exam.displayRoom!==exam.room}}" class="bodySmall muted">原始教室：{{exam.room}}</view>
+        </block>
+        <text wx:if="{{examClasses}}" class="bodyMedium muted" user-select>{{examClasses}}</text>
+      </block>
+      <view wx:elif="{{attempts.length}}" class="transcriptBody">
+        <view class="gradeHeader">{{attempts[0].title}}</view>
+        <view class="bodySmall muted">{{attempts[0].term}}{{attempts[0].kind?' · '+attempts[0].kind:''}}</view>
+        <view class="row gradeValues">
+          <view class="grow"><view class="gradeValue" style="color:{{attempts[0].failed?colors.error:primaryText}}">{{attempts[0].score}}</view><view class="bodySmall muted">总评成绩</view></view>
+          <view wx:for="{{attempts[0].breakdown}}" wx:key="label" class="grow"><view class="gradeValue">{{item.value}}</view><view class="bodySmall muted">{{item.label}}</view></view>
+        </view>
+        <view class="heading gradeSection" wx:if="{{attempts.length>1}}">历史成绩</view>
+        <block wx:for="{{attempts}}" wx:key="index">
+          <block wx:if="{{index}}">
+            <view class="row historyRow" mark:ink="historyRow:12" bindtap="toggleAttempt" data-i="{{index}}">
+              <view class="grow"><view class="labelLarge">{{item.kind||'考试'}}</view><view class="bodySmall muted">{{item.term}}</view></view>
+              <text class="heading" style="color:{{item.failed?colors.error:primaryText}}">{{item.score}}</text>
+              <image class="chipArrow" wx:if="{{item.breakdown.length}}" style="transform:rotate({{item.expanded?180:0}}deg)" src="/assets/{{dark?'night/':''}}ExpandMore.svg"/>
+            </view>
+            <view class="row gradeValues historyValues" wx:if="{{item.expanded}}">
+              <view class="grow" wx:for="{{item.breakdown}}" wx:for-item="entry" wx:key="label"><view class="gradeValue">{{entry.value}}</view><view class="bodySmall muted">{{entry.label}}</view></view>
+            </view>
+          </block>
+        </block>
+        <view class="heading gradeSection">课程信息</view>
+        <view class="row gradeInfo" wx:for="{{attempts[0].info}}" wx:key="label"><text class="muted bodyMedium">{{item.label}}</text><text class="grow bodyMedium">{{item.value}}</text></view>
+      </view>
+    </scroll-view>
+    <view wx:if="{{editing||sheet==='考试详情'&&exam.manual}}" class="row panelButtons">
+      <view mark:ink="pillAction:99" wx:if="{{editing}}" class="center pillAction" style="background:{{accent}}" bindtap="saveExam">保存</view>
+      <block wx:elif="{{sheet==='考试详情'&&exam.manual}}"><text class="danger plainAction" bindtap="removeExam">删除</text><view mark:ink="pillAction:99" class="center pillAction" bindtap="edit" style="background:{{accent}}">编辑</view></block>
+    </view>
+  </view>
+</view>

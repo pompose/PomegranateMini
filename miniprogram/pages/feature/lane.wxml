@@ -1,0 +1,129 @@
+<view wx:if="{{title==='紧急电话'}}" class="contactGrid" style="width:{{contactGrid.width}}px;margin-left:{{contactGrid.inset}}px">
+  <view mark:ink="serviceCard:16" class="serviceCard contactCard" wx:for="{{contacts}}" wx:key="detail" style="width:{{contactGrid.cell}}px;margin-right:{{(index+1)%contactGrid.columns?12:0}}px" data-phone="{{item.detail}}" bindtap="dial" aria-role="button" aria-label="打开{{item.title}}的拨号界面，{{item.detail}} {{item.hours}}" hover-class="contactPressed" data-badge="{{item.detail}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" hover-start-time="0" hover-stay-time="80">
+    <view class="row">
+      <view class="iconBox center"><view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(index%4)}}%;top:{{badgeId===item.detail?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[index%3]}}"/></view></view><view class="icon foreground"><pom-icon name="{{item.icon}}" tint="{{badgeInks[index%3]}}"/></view></view>
+      <view class="grow">
+        <view class="contactTitle">{{item.title}}</view>
+        <block wx:if="{{!contactGrid.stack}}">
+  <text class="phoneNumber">{{item.detail}}</text>
+  <view wx:if="{{item.hours}}" class="row bodyMedium contactHours"><view class="contactClock"><pom-icon name="Schedule" tint="{{colors.onSurfaceVariant}}"/></view>{{item.hours}}</view>
+</block>
+      </view>
+      <view class="center call" aria-role="button" aria-label="打开{{item.title}}的拨号界面" data-phone="{{item.detail}}" catchtap="dial" hover-stop-propagation hover-class="contactPressed">
+        <view class="icon"><pom-icon name="CallRounded" tint="{{colors.onSecondaryContainer}}"/></view>
+      </view>
+    </view>
+    <block wx:if="{{contactGrid.stack}}">
+  <text class="phoneNumber">{{item.detail}}</text>
+  <view wx:if="{{item.hours}}" class="row bodyMedium contactHours"><view class="contactClock"><pom-icon name="Schedule" tint="{{colors.onSurfaceVariant}}"/></view>{{item.hours}}</view>
+</block>
+  </view>
+</view>
+<view wx:if="{{title==='名称替换'}}" class="pad cardStack">
+  <view mark:ink="settingsCard:16" class="row settingsCard surface" aria-disabled="{{ruleSelecting}}" style="opacity:{{ruleSelecting?0.5:1}}" bindtap="toggleRuleCompact" data-k="compact">
+    <text class="grow heading">使用课程与教室简称</text><view class="track {{compact?'checked':''}}" style="{{compact?'background:'+accent:''}}"><view class="thumb"/></view>
+  </view>
+  <view mark:ink="settingsCard:16" class="row settingsCard surface" aria-disabled="{{ruleSelecting}}" style="opacity:{{ruleSelecting?0.5:1}}" bindtap="showBuiltins">
+    <view class="grow"><view class="heading">内置规则</view><text class="bodyMedium muted">查看 {{aliases.length}} 条内置规则</text></view>
+    <view class="track {{builtin?'checked':''}}" catchtap="toggleBuiltins" style="{{builtin?'background:'+accent:''}}"><view class="thumb"/></view>
+  </view>
+  <view wx:if="{{rules.length&&!ruleSelecting}}" class="row ruleTools">
+    <text class="heading grow">自定义规则</text>
+    <text class="labelLarge" bindtap="startRuleSelection" style="color:{{primaryText}}">多选规则</text>
+  </view>
+  <view wx:if="{{!rules.length}}" class="center ruleEmpty">
+    <text class="bodyMedium muted">暂无自定义规则</text>
+    <text class="plainAction" style="color:{{primaryText}}" bindtap="action" data-label="新增规则">添加规则</text>
+  </view>
+  <view mark:ink="settingsCard:16" wx:for="{{rules}}" wx:key="source" class="row surface settingsCard ruleCard" style="{{item.selected?'background:var(--secondaryContainer)':''}}" aria-role="{{ruleSelecting?'checkbox':'button'}}" aria-checked="{{item.selected}}" bindtap="editRule" bindlongpress="selectRule" data-i="{{index}}">
+    <view class="grow"><view class="heading">{{item.source}}</view><text class="bodyMedium muted">替换为 {{item.replacement}}</text></view>
+    <image wx:if="{{ruleSelecting}}" class="icon hit" src="/assets/{{dark?'night/':''}}{{item.selected?'CheckBox':'CheckBoxOutlineBlank'}}Rounded.svg"/>
+    <block wx:else>
+      <image class="icon hit" src="/assets/{{dark?'night/':''}}Edit.svg" aria-label="编辑规则"/>
+      <view class="track {{item.enabled?'checked':''}}" catchtap="toggleRules" data-i="{{index}}" style="{{item.enabled?'background:'+accent:''}}"><view class="thumb"/></view>
+    </block>
+  </view>
+</view>
+<view wx:if="{{title==='宿舍水电'}}" class="dormCards">
+ <view wx:if="{{!demo&&!cardUser}}" class="surface recordCard">
+  <view class="heading">校园一卡通</view>
+  <view class="reading metadata">登录后可查询宿舍剩余电量和自来水余额。</view>
+  <view class="center pillAction metadata" bindtap="go" data-name="一卡通登录" style="background:{{accent}};color:{{colors.onPrimary}}">登录一卡通</view>
+  <view class="plainAction center" bindtap="copyValue" data-value="https://cardsp.gdufe.edu.cn/plat/" style="color:{{primaryText}}">复制一卡通网址</view>
+ </view>
+ <block wx:else>
+ <view class="surface row balanceCard">
+  <view class="iconBox center">
+   <view class="badgeCrop"><view class="badgeFrames" style="left:{{fee?-100:0}}%;top:0"><pom-icon name="press" tint="{{badgeColors[fee]}}"/></view></view>
+   <view wx:if="{{fee}}" class="dormDrop" style="background:{{badgeInks[1]}}"></view>
+   <view wx:else class="icon foreground"><pom-icon name="ElectricBolt" tint="{{badgeInks[0]}}"/></view>
+  </view>
+  <view class="grow">
+   <view class="labelLarge muted">{{fee?'自来水余额':'剩余电量'}}</view>
+   <pom-loading wx:if="{{loading}}" color="{{primaryText}}"/>
+   <view wx:else class="amount">{{dorm.length<5?'—':fee?'¥'+dorm[4]:dorm[3]+' 度'}}</view>
+  </view>
+ </view>
+ <view mark:ink="dormSummary:16" class="row surface dormSummary" bindtap="pickDorm" data-badge="dorm" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="releaseBadge" hover-class="pressed" hover-start-time="0" hover-stay-time="80">
+  <view class="iconBox center">
+   <view class="badgeCrop"><view class="badgeFrames" style="left:-200%;top:{{badgeId==='dorm'?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[2]}}"/></view></view>
+   <view class="dormHome" style="color:{{badgeInks[2]}}"></view>
+  </view>
+  <view class="grow"><view class="heading">{{dorm[2]?'宿舍':'选择宿舍'}}</view><view wx:if="{{dorm.length}}" class="bodyMedium muted">{{dorm[0]}}{{dorm[1]?' · '+dorm[1]:''}}{{dorm[2]?' · '+dorm[2]:''}}</view></view>
+  <image class="icon" src="/assets/{{dark?'night/':''}}ChevronRight.svg"/>
+ </view>
+ <view wx:if="{{!demo}}" class="row labelLarge"><text class="grow muted">一卡通 · {{cardUser}}</text><text class="plainAction" style="color:{{primaryText}}" bindtap="cardLogout">退出一卡通</text></view>
+ </block>
+</view>
+    <view wx:if="{{title==='毕业审核'}}" class="contentPad auditGrid" style="max-width:{{list.length===1?680:1100}}px">
+      <view class="empty" wx:if="{{loading&&!list.length}}"><pom-loading color="{{primaryText}}"/></view>
+      <view class="empty" wx:elif="{{!list.length&&!error}}">{{fieldIndex?'暂无辅修毕业审核记录':'暂无主修毕业审核记录'}}</view>
+      <view wx:for="{{list}}" wx:key="auditKey" class="surface auditCard" style="width:{{item.cardWidth}}px">
+        <view class="heading" aria-role="heading">{{item.title}}</view>
+        <view wx:if="{{item.detail}}" class="bodySmall muted auditDetail">{{item.detail}}</view>
+        <view wx:if="{{item.inline}}" class="row auditMetrics">
+          <block wx:for="{{item.metrics}}" wx:key="index" wx:for-item="metric">
+            <view wx:if="{{index>0}}" class="auditSplit"/>
+            <view class="grow auditMetric">
+              <view class="recordTitle" style="color:{{primaryText}}">{{metric[1]}}</view>
+              <view class="labelMedium muted">{{metric[0]}}</view>
+            </view>
+          </block>
+        </view>
+        <view wx:elif="{{item.metrics.length}}" class="auditMetrics">
+          <view wx:for="{{item.metrics}}" wx:key="index" wx:for-item="metric" class="row auditLine">
+            <view class="bodyMedium muted">{{metric[0]}}</view>
+            <view class="heading" style="color:{{primaryText}}">{{metric[1]}}</view>
+          </view>
+        </view>
+        <block wx:if="{{item.more||item.report}}">
+          <view class="auditRule"/>
+          <view class="row auditFooter">
+            <view wx:if="{{item.more}}" class="bodySmall muted auditNote {{item.stacked?'auditStacked':'grow'}}">{{item.more}}</view>
+            <view mark:ink="auditAction:24" wx:if="{{item.report}}" class="auditAction center labelLarge" aria-role="button" bindtap="report" data-lane="{{fieldIndex}}" data-i="{{index}}" style="color:{{primaryText}}">
+              <view class="auditDoc"><view/><view/></view>查看审核报告
+            </view>
+          </view>
+        </block>
+      </view>
+    </view>
+    <block wx:if="{{title==='执行计划'}}">
+      <view class="empty" wx:if="{{loading&&!list.length}}"><pom-loading color="{{primaryText}}"/></view>
+      <view class="empty" wx:elif="{{!list.length&&!error}}">暂无记录</view>
+      <view wx:if="{{list.length}}" class="pad wrap catalogGrid">
+       <view mark:ink="catalogCard:16" wx:for="{{list}}" wx:key="index" class="surface catalogCard" style="width:{{barSpace+capWidth>=660?'49%':'100%'}}" data-i="{{index}}" data-badge="{{index}}" bindtouchstart="pressBadge" bindtouchend="releaseBadge" bindtouchcancel="resetBadge" bindtap="choose" hover-class="pressed">
+        <view class="row">
+         <view class="iconBox center"><view class="badgeCrop"><view class="badgeFrames" style="left:{{-100*(index%4)}}%;top:{{badgeId===index?-100*badgeFrame:0}}%"><pom-icon name="press" tint="{{badgeColors[index%3]}}"/></view></view><view class="icon foreground"><pom-icon name="RocketLaunch" tint="{{badgeInks[index%3]}}"/></view></view>
+         <view class="grow"><view class="heading">{{item.title}}</view><view class="bodyMedium muted metadata">{{item.detail}}</view></view>
+         <text wx:if="{{item.value}}" class="labelLarge catalogValue" style="color:{{accent}}">{{item.value}}</text>
+         <image wx:else class="small catalogValue" src="/assets/{{dark?'night/':''}}ArrowForward.svg"/>
+        </view>
+        <view wx:if="{{title==='执行计划'}}" class="bodyMedium muted supporting">{{item.department}}</view>
+       </view>
+      </view>
+      <view class="row paging" wx:if="{{remote&&(page>1||list.length)}}">
+        <text data-n="-1" bindtap="paginate">上一页</text><text>{{page}}</text><text data-n="1" bindtap="paginate">下一页</text>
+      </view>
+    </block>
+<block wx:if="{{title==='宣讲会'}}"><include src="results.wxml"/></block>
+<include src="progress.wxml"/>

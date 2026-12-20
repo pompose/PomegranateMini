@@ -1,0 +1,50 @@
+<import src="../../header.wxml"/>
+<view class="scrim" bindtap="back">
+  <view class="panel schoolPanel {{barSpace+capWidth<=360?'compactPanel':''}}" style="padding-bottom:{{bottom+10}}px;{{sheetStyle}}" catchtap="noop" bindtouchstart="sheetStart" bindtouchmove="sheetMove" bindtouchend="sheetEnd" bindtouchcancel="sheetCancel">
+    <view class="grabber"/>
+    <view class="row schoolHeading">
+      <view class="grow">
+        <view class="schoolName">{{schoolHeading}}</view>
+        <view class="bodyMedium muted">{{term}} · {{meetingRows.length}} 个课次</view>
+      </view>
+      <view wx:if="{{logged&&schoolCanAdd}}" class="center barButton" mark:ink="barButton:99" bindtap="reviewGroup" data-remove="{{false}}" aria-label="批量蹭课"><image class="barIcon" src="/assets/{{dark?'night/':''}}CourseChecklist.svg"/></view>
+      <view wx:if="{{logged&&schoolCanRemove}}" class="center barButton" mark:ink="barButton:99" bindtap="reviewGroup" data-remove="{{true}}" aria-label="批量移除"><image class="barIcon" src="/assets/{{dark?'night/':''}}DeleteOutline.svg"/></view>
+    </view>
+    <scroll-view id="sheetList12" mark:sheetlist="sheetList12" bindscroll="sheetScroll" type="list" scroll-y="{{!sheetDragging}}" enhanced bounces="{{false}}" show-scrollbar="{{false}}" style="height:{{schoolBodyHeight}}px;max-height:60vh">
+      <view id="schoolDetailContent" class="schoolBody">
+        <block wx:for="{{schoolSessions}}" wx:for-item="session" wx:for-index="s" wx:key="id">
+          <view class="schoolMeeting {{session.classes.length===1?'schoolJoined':''}}">
+            <view class="row schoolTime">
+              <text class="labelLarge schoolWhen">{{session.time}}</text>
+              <text wx:if="{{session.weeks}}" class="labelMedium schoolWeeks">{{session.weeks}}</text>
+            </view>
+            <view wx:if="{{session.teachers.length||session.room}}" class="row schoolLinks" style="color:{{primaryText}}">
+              <text class="bodyMedium schoolTeacher" wx:for="{{session.teachers}}" wx:key="index" bindtap="openSchoolLink" data-teacher="{{item}}">{{item}}</text>
+              <text wx:if="{{session.room}}" class="bodyMedium schoolRoom" bindtap="openSchoolLink" data-room="{{session.room}}">{{session.display}}</text>
+              <text wx:if="{{session.room!==session.display}}" class="bodySmall muted">{{session.room}}</text>
+            </view>
+            <view wx:if="{{session.classes.length>1}}" class="row schoolClasses classInk{{s}}" mark:local="classInk{{s}}" bindtap="expandSchoolSession" data-i="{{s}}">
+              <image class="schoolGroupIcon" src="/assets/{{dark?'night/':''}}Groups.svg"/>
+              <text class="labelLarge grow">班级</text>
+              <text class="labelLarge muted">{{session.classes.length}} 个课次</text>
+              <template wx:if="{{wave.local==='classInk'+s}}" is="localRipple" data="{{wave}}"/>
+              <image class="schoolArrow {{s===schoolExpanded?'schoolOpen':''}}" src="/assets/{{dark?'night/':''}}ExpandMore.svg"/>
+            </view>
+          </view>
+          <block wx:if="{{session.classes.length===1||s===schoolExpanded}}">
+            <view wx:for="{{session.classes}}" wx:key="index" class="row schoolClass {{session.classes.length===1?'schoolSingle':''}}">
+              <view wx:if="{{item.name||session.classes.length>1}}" class="row grow schoolClassLabel">
+                <image class="schoolGroupIcon" src="/assets/{{dark?'night/':''}}Groups.svg"/>
+                <text class="bodySmall muted grow">{{item.name||'课次 '+(index+1)}}</text>
+              </view>
+              <block wx:if="{{logged&&item.usable}}">
+                <text wx:if="{{item.enrolled}}" class="labelLarge schoolEnrolled">已在个人课表</text>
+                <view wx:else class="center labelLarge auditButton {{item.added?'auditRemove':''}}" mark:ink="auditButton:99" data-i="{{item.index}}" bindtap="audit">{{item.added?'移除蹭课':'加入我的课表'}}</view>
+              </block>
+            </view>
+          </block>
+        </block>
+      </view>
+    </scroll-view>
+  </view>
+</view>

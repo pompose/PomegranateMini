@@ -1,0 +1,75 @@
+.enrollWeek {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0 8px;
+  box-sizing: border-box;
+}
+.enrollDays {
+  flex-shrink: 0;
+  height: 36px;
+}
+.enrollPeriod {
+  position: relative;
+  align-items: stretch;
+  box-sizing: border-box;
+  padding: 4px 0;
+  min-height: 82px;
+}
+.periodRule {
+  position: absolute;
+  left: 0;
+  top: -0.5px;
+  right: 0;
+  height: 1px;
+  transform: scaleY(0.5);
+  background: var(--outlineVariant);
+  opacity: 0.45;
+}
+.periodGutter {
+  flex-direction: column;
+  width: 36px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.sectionNumber { font-weight: 600; }
+.sectionClock {
+  font-size: 10px;
+  line-height: 13px;
+  margin-top: 3px;
+}
+.weekSlot {
+  flex: 1;
+  min-width: 0;
+  margin-left: 2px;
+  text-align: center;
+}
+.weekSubject {
+  position: relative;
+  box-sizing: border-box;
+  padding: 4px 2px;
+  border-radius: 12px;
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 500;
+  word-break: break-all;
+  overflow: hidden;
+  white-space: pre-line;
+}
+.wideWeek .periodGutter { width: 44px; }
+.wideWeek .weekSlot { margin-left: 4px; }
+.wideWeek .weekSubject {
+  padding: 8px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.cellSlot { position: relative; }
+.cellEdge { position: absolute; top: -1px; right: -1px; bottom: 1px; left: 1px; border-radius: 12px; }
+.weekSubject { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.weekSubject.classicCard { padding: 2.5px .5px; }
+.cellName { font-weight: 600; max-height: 52px; overflow: hidden; }
+.cellRoom { font-weight: 400; margin-top: 6px; max-height: 39px; overflow: hidden; }

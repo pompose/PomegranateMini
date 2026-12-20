@@ -1,0 +1,16 @@
+<view class="schoolGrid" style="padding-bottom:{{bottom+8}}px">
+ <view wx:for="{{rows}}" wx:key="id" class="schoolCell" style="width:{{schoolWidth}}px;margin-right:{{(index+1)%schoolColumns?10:0}}px">
+  <view mark:ink="schoolCard:16" class="surface schoolCard {{schoolBatch?'batchCard':''}} {{item.checked?'pickedSchool':''}} row" bindtap="view" bindlongpress="holdSchool" data-i="{{index}}">
+   <view wx:if="{{schoolBatch}}" class="center schoolCheck" data-i="{{index}}" catchtap="toggleSchool" style="opacity:{{item.available?1:0.4}}"><view wx:if="{{item.partial}}" class="center partialSchool" style="background:{{primaryText}}"><view style="width:12px;height:2px;background:{{onPrimary}}"/></view><image wx:else class="barIcon" src="/assets/{{dark?'night/':''}}{{item.available?(item.checked?'CheckBoxRounded':'CheckBoxOutlineBlankRounded'):'CalendarMonthRounded'}}.svg"/></view>
+   <view class="grow">
+    <view class="row"><text class="heading grow schoolRowTitle">{{item.title}}</text><text wx:if="{{!item.stacked}}" class="labelLarge schoolRowTime" style="color:{{primaryText}}">{{item.detail}}</text></view>
+    <text wx:if="{{item.stacked}}" class="labelLarge" style="color:{{primaryText}}">{{item.detail}}</text>
+    <view wx:if="{{schoolBatch&&(item.saved||!item.available)}}" class="labelMedium auditStatus">{{item.saved?'已蹭 '+item.saved+' 个课次':'已在课表中'}}</view>
+    <view wx:if="{{item.teacher||item.room}}" class="schoolInfo {{item.split?'row':'schoolLines'}} muted">
+     <view wx:if="{{item.teacher}}" class="row {{item.split?'grow':''}}"><image class="infoIcon" src="/assets/{{dark?'night/':''}}PersonOutlineRounded.svg"/><text class="grow bodySmall schoolValue">{{item.teacher}}</text></view>
+     <view wx:if="{{item.room}}" class="row {{item.split?'grow':''}}" style="{{item.teacher?(item.split?'margin-left:12px':'margin-top:2px'):''}}"><image class="infoIcon" src="/assets/{{dark?'night/':''}}LocationOn.svg"/><text class="grow bodySmall schoolValue">{{item.room}}</text></view>
+    </view>
+   </view>
+  </view>
+ </view>
+</view>

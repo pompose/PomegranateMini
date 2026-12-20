@@ -1,0 +1,82 @@
+{
+  "description": "项目配置文件",
+  "miniprogramRoot": "miniprogram/",
+  "compileType": "miniprogram",
+  "setting": {
+    "useCompilerPlugins": [
+      "typescript"
+    ],
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    },
+    "coverView": false,
+    "postcss": false,
+    "minified": true,
+    "enhance": false,
+    "showShadowRootInWxmlPanel": false,
+    "packNpmRelationList": [],
+    "ignoreUploadUnusedFiles": true,
+    "compileHotReLoad": false,
+    "skylineRenderEnable": true,
+    "es6": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "minifyWXSS": true,
+    "localPlugins": false,
+    "condition": false,
+    "compileWorklet": false,
+    "disableUseStrict": false,
+    "minifyWXML": true
+  },
+  "simulatorType": "wechat",
+  "simulatorPluginLibVersion": {},
+  "condition": {},
+  "srcMiniprogramRoot": "miniprogram/",
+  "editorSetting": {
+    "tabIndent": "insertSpaces",
+    "tabSize": 2
+  },
+  "libVersion": "trial",
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "file",
+        "value": "assets/banner.png"
+      },
+      {
+        "type": "file",
+        "value": "assets/press0.svg"
+      },
+      {
+        "type": "file",
+        "value": "assets/press1.svg"
+      },
+      {
+        "type": "file",
+        "value": "assets/press2.svg"
+      },
+      {
+        "type": "file",
+        "value": "assets/night/press0.svg"
+      },
+      {
+        "type": "file",
+        "value": "assets/night/press1.svg"
+      },
+      {
+        "type": "file",
+        "value": "assets/night/press2.svg"
+      }
+    ],
+    "include": [
+      {
+        "type": "folder",
+        "value": "licenses"
+      }
+    ]
+  },
+  "appid": "wx6dac362c4a300dc2"
+}

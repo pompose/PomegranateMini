@@ -1,0 +1,137 @@
+.stateStrip {
+  height: 56px;
+  flex-shrink: 0;
+}
+.filterRow {
+  padding: 8px 16px;
+}
+.stateChip {
+  flex-shrink: 0;
+}
+.check {
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+}
+.gridWrap {
+  flex-wrap: wrap;
+  margin: 0 -6px;
+  align-items: stretch;
+}
+.slot {
+  box-sizing: border-box;
+  padding: 0 6px 12px;
+}
+.gradeCard,
+.eventCard {
+  padding: 14px;
+  border-radius: 16px;
+  flex-grow: 1;
+  border: 0.5px solid;
+}
+.eventCard {
+  transition: transform 145ms ease-out;
+}
+.eventCard.eventDown {
+  transform: scale(.98);
+}
+.badgeBox {
+  width: 40px;
+  height: 40px;
+  position: relative;
+  margin-right: 12px;
+}
+.gradeCard .badgeBox {
+  width: 32px;
+  height: 32px;
+  margin-right: 10px;
+}
+.badgeIcon {
+  position: relative;
+  width: 22px;
+  height: 22px;
+}
+.next,
+.gradeCard .badgeIcon {
+  width: 18px;
+  height: 18px;
+}
+.next {
+  margin-left: 12px;
+}
+.itemTitle {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}
+.tags,
+.dateLine {
+  margin-top: 10px;
+}
+.tags {
+  flex-wrap: wrap;
+}
+.tag {
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.tag + .tag {
+  margin-left: 8px;
+}
+.statusIcon {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+}
+.logTitle {
+  font-size: 24px;
+  line-height: 32px;
+}
+.logScore {
+  padding: 16px;
+  border-radius: 16px;
+  margin-top: 16px;
+}
+.pointChange {
+  font-size: 28px;
+  line-height: 36px;
+}
+.logFields {
+  margin-top: 16px;
+  column-gap: 24px;
+  row-gap: 12px;
+  flex-wrap: wrap;
+}
+.logField {
+  min-width: 112px;
+}
+.note {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--outlineVariant);
+}
+.categoryName .check { margin-right: 6px; }
+.categoryName,
+.logField .bodyMedium,
+.note .bodyMedium {
+  margin-top: 4px;
+}
+
+.dark .note {
+  border-color: var(--outlineVariant);
+}
+
+/* Each grid slot includes 12px below the card. */
+.contentPad.eventGrid { padding: 16px 16px 4px; }
+
+.activityDetail { padding: 16px; }
+.searchBox { margin: 16px 16px 8px; }
+.loadTail { padding-bottom: 12px; }
+
+.listState {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 24px;
+  text-align: center;
+  line-height: 24px;
+}
