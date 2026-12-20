@@ -147,7 +147,6 @@
             <view class="glyph"><pom-icon name="{{item.icon}}" tint="{{badgeInks[item.shape%3]}}"/></view>
           </view>
           <text class="moduleLabel">{{labels[item.name]||item.name}}</text>
-          <view wx:if="{{item.experimental}}" class="lab center" aria-label="{{labels['实验']||'实验'}}"><text wx:if="{{expandedGrid}}">{{labels['实验']||'实验'}}</text><view wx:else class="flask"><pom-icon name="SciencePink" tint="{{colors.onTertiaryContainer}}"/></view></view>
           <template wx:if="{{wave.local===item.ink}}" is="localRipple" data="{{wave}}"/>
         </view>
        </view>

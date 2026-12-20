@@ -22,7 +22,7 @@ const files = [
   './header.wxml',
   './switcher.wxml',
   './components/pom-tab-rail/index.wxml',
-  ...['feature', 'index', 'study', 'program', 'enroll', 'activity', 'github', 'web'].flatMap((dir) =>
+  ...['electricity', 'feature', 'index', 'study', 'program', 'enroll', 'activity', 'github', 'web'].flatMap((dir) =>
     fs
       .readdirSync(path.join(root, 'pages', dir))
       .filter((f) => f.endsWith('.wxml'))
@@ -255,6 +255,7 @@ function render(name, page) {
 }
 // Exercise native change/transition callbacks on real demo page data.
 const pageFields = {
+  用电查询: 'fieldIndex',
   成绩: 'level',
   第二课堂: 'current',
   选课系统: 'current',
@@ -263,7 +264,6 @@ const pageFields = {
   宣讲会: 'offCampus',
   执行计划: 'recordIndex',
   名称替换: 'ruleTarget',
-  宿舍水电: 'fee',
   毕业审核: 'fieldIndex',
   学业进度: 'fieldIndex',
 }
@@ -371,7 +371,7 @@ function verifyWideHome() {
     assert.deepEqual(daily.groups.flatMap(g => g.items), daily.items)
     if (width >= 760) {
       assert.deepEqual(daily.groups.map(g => g.items.length), [1, 2, 2, 2, 1])
-      assert.ok(text.includes('实验'))
+      assert.ok(text.includes('用电查询') && !text.includes('宿舍水电'))
     }
     home.tab(event({ i: 1 }))
     home.dockScroll({detail:{scrollTop:65}})
@@ -564,7 +564,6 @@ async function verifySecondaryFlows() {
 async function verifyCampusFlows() {
   const prev = global.wx
   const network = require('../miniprogram/campus-network.ts')
-  const card = require('../miniprogram/campus-card.ts')
   storage.clear()
   storage.set('demo',false)
   storage.set('account','123')
@@ -614,35 +613,141 @@ async function verifyCampusFlows() {
     settings.disconnectNetwork()
     settings.selectSetting(event({i:1}))
     settings.onUnload()
-    const dorm = show('宿舍水电')
-    assert.ok(render('feature',dorm).includes('登录一卡通'))
-    const login = show('一卡通登录')
-    assert.ok(render('feature',login).includes('查询宿舍水电'))
-    login.fields.portalPassword='fixture-password'
-    await login.portalSubmit(event({}))
-    assert.ok(card.currentCard('123'),login.data.portalError)
-    login.onUnload()
-    dorm.onShow()
-    await settle()
-    assert.ok(render('feature',dorm).includes('42.60 度'))
-    dorm.selectFee(event({i:1}))
-    await settle()
-    dorm.pickDorm()
-    assert.ok(render('feature',dorm).includes('广州校区'))
-    for (const id of ['0','4','8']) {
-      dorm.changeRoom(event({id}))
-      await settle()
-      render('feature',dorm)
-    }
-    assert.equal(dorm.data.sheet,'')
-    assert.ok(render('feature',dorm).includes('¥0'))
-    dorm.cardLogout()
-    assert.ok(!render('feature',dorm).includes('408'))
-    dorm.onUnload()
   } finally {
-    card.clearCard()
     network.disconnectVpn()
     global.wx = prev
+    storage.clear()
+  }
+}
+async function verifyElectricity() {
+  const old = global.wx
+  const oldWidth = width
+  const { rooms } = require('../miniprogram/meter-reminders.ts')
+  const { shiftDay } = require('../miniprogram/electricity.ts')
+  try {
+    for (width of [320, 390, 760, 1024]) {
+      storage.clear()
+      storage.set('demo', true)
+      storage.set('prefs', { theme: width === 390 || width === 1024 ? 2 : 1 })
+      const page = pageFor('electricity')
+      const text = () => render('electricity', page)
+      const tap = (key, value) => ({ ...event({key}), detail: {value} })
+      page.onLoad({})
+      page.onShow()
+      await settle()
+      assert.ok(text().includes('16.32 度') && text().includes('14栋 · 607'))
+      assert.ok(text().includes('最近抄表') && !text().includes('一卡通'))
+      page.pickRoom()
+      assert.ok(text().includes('添加宿舍'))
+      page.addRoom()
+      assert.ok(text().includes('14607'))
+      page.edit(tap('number','09507'))
+      page.saveRoom()
+      assert.equal(rooms().length,1)
+      page.changeBuilding(tap('',7))
+      page.edit(tap('number','507'))
+      page.saveRoom()
+      assert.equal(page.data.code,'14607')
+      assert.ok(text().includes('8栋 · 507'))
+      page.choose(event({code:'08507'}))
+      await settle()
+      assert.ok(text().includes('49.05 度'))
+      page.settings()
+      assert.ok(text().includes('低电量提醒'))
+      page.toggle(event({key:'low'}))
+      page.editThreshold()
+      assert.ok(text().includes('剩余电量低于'))
+      page.edit(tap('limit','60'))
+      page.saveThreshold()
+      page.toggle(event({key:'weekly'}))
+      page.changeTime(tap('report','14:00'))
+      assert.ok(text().includes('14:00'))
+      assert.deepEqual(rooms().map(r => r.options.threshold),[60,20])
+      page.back()
+      assert.ok(text().includes('已低于 60 度'))
+      page.segment(event({i:2}))
+      await settle()
+      assert.equal(page.data.panels[2].bars.length,30)
+      assert.ok(text().includes('每日明细') && text().includes('累计用电'))
+      page.scroll({detail:{scrollTop:210}})
+      page.segment(event({i:0}))
+      page.segment(event({i:2}))
+      assert.equal(page.position,210)
+      assert.equal(page.data.panels[2].known,30)
+      // A cached pane can have zero height during a Skyline transition.
+      let bodyHeight = 0
+      page.createSelectorQuery = () => ({
+        select() { return this }, boundingClientRect() { return this },
+        exec(done) { done([{height: bodyHeight}]) },
+      })
+      page.segment(event({i:3}))
+      bodyHeight = 96
+      page.periodSettled({ detail: { current: 3 } })
+      assert.equal(page.data.height, page.data.viewport - 3)
+      page.back()
+      bodyHeight = 0
+      page.segment(event({i:2}))
+      assert.equal(page.data.height, page.data.viewport - 3)
+      bodyHeight = 2480
+      page.periodSettled({ detail: { current: 2 } })
+      assert.equal(page.data.height, 2480)
+      page.segment(event({i:3}))
+      assert.ok(text().includes('选择时间段'))
+      assert.equal(page.data.from, page.data.to)
+      page.changeDate(tap('from',shiftDay(page.data.today,-46)))
+      page.query()
+      await settle()
+      assert.equal(page.data.panels[3].known,46)
+      assert.equal(page.data.panels[3].bars.length,31)
+      page.turn(event({page:1}))
+      assert.equal(page.data.panels[3].bars.length,15)
+      page.selectDay(event({day:page.data.panels[3].bars[0].day}))
+      assert.ok(text().includes(page.data.marker))
+      assert.ok(text().includes('日均用电'))
+      await page.pull()
+      assert.ok(text().includes('最近更新'))
+      page.onHide()
+      page.onShow()
+      assert.ok(!text().includes('最近更新'))
+      page.action(event({label:'更多'}))
+      assert.ok(text().includes('寒暑假更新与提醒'))
+      page.toggleHolidays()
+      assert.equal(page.data.holidays,false)
+      page.back()
+      page.pickRoom()
+      page.remove(event({code:'08507'}))
+      assert.ok(text().includes('删除宿舍'))
+      page.acceptPrompt()
+      await settle()
+      assert.equal(page.data.code,'14607')
+      page.onUnload()
+    }
+    storage.clear()
+    const pending = []
+    global.wx = {...old, request: args => pending.push(args)}
+    const p = pageFor('electricity')
+    p.onLoad({})
+    p.onShow()
+    assert.ok(render('electricity',p).includes('选择宿舍'))
+    p.pickRoom()
+    p.edit({ ...event({ key:'number' }), detail: { value:'14607' } })
+    p.saveRoom()
+    assert.ok(p.data.loading)
+    p.pickRoom()
+    p.addRoom()
+    p.edit({ ...event({ key:'number' }), detail: { value:'08507' } })
+    p.saveRoom()
+    p.choose(event({ code:'08507' }))
+    pending[0].fail({errMsg:'timeout'})
+    await settle()
+    assert.ok(p.data.loading && !p.data.error)
+    pending[1].fail({errMsg:'timeout'})
+    await settle()
+    assert.equal(render('electricity',p).split('重试').length, 2)
+    p.onUnload()
+  } finally {
+    width = oldWidth
+    global.wx = old
     storage.clear()
   }
 }
@@ -678,6 +783,7 @@ async function verifyFirstLaunch() {
 async function run() {
   await verifyFirstLaunch()
   await verifyCampusFlows()
+  await verifyElectricity()
   await verifySecondaryFlows()
   verifyWideHome()
   verifyGuestExams()
@@ -1410,17 +1516,6 @@ async function run() {
             assert.ok(grid.inset >= 16)
             page.setCampus(event({ i: 1 }))
             assert.ok(render(name, page).includes('0757-87828110'))
-          }
-          if (title === '宿舍水电') {
-            assert.ok(text.includes('剩余电量'))
-            page.pickDorm()
-            page.dormTab(event({ name: '佛山校区' }))
-            assert.ok(render(name, page).includes('04'))
-            page.dormChoice(event({ name: '04' }))
-            assert.ok(render(name, page).includes('412'))
-            page.dormChoice(event({ name: '412' }))
-            page.selectFee(event({ i: 1 }))
-            assert.ok(render(name, page).includes('¥16.40'))
           }
           if (title === '四六级') {
             assert.equal(page.data.cetGrid.columns, 1)

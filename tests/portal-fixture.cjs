@@ -1,6 +1,6 @@
 // School services simulated locally. No transport is delegated to a real host.
 const assert = require('node:assert/strict')
-const {original,gateway,card,auth} = require('../miniprogram/campus-network.ts')
+const {original,gateway,auth} = require('../miniprogram/campus-network.ts')
 module.exports = function fixture(storage = new Map()) {
   let verified = false
   const calls = []
@@ -48,7 +48,7 @@ module.exports = function fixture(storage = new Map()) {
           assert.equal(form.captcha,'7777')
           return reply('<script>var reAuthParams = {"reAuthUserId":"test"};</script><a href="?reAuthType=10">OTP</a><a href="?reAuthType=3">短信</a>')
         }
-        return redirect(card+'/plat/?ticket=mock-ticket')
+        throw Error('不应直接提交网关登录表单')
       }
       if (path.endsWith('checkNeedCaptcha.htl')) return reply({isNeed:true})
       if (path.endsWith('getCaptcha.htl')) return reply(Uint8Array.of(137,80,78,71).buffer)
@@ -62,28 +62,6 @@ module.exports = function fixture(storage = new Map()) {
       }
       if (path === '/rump_frontend/loginFromCas/') return reply('', ['gw=verified; Path=/'])
       if (path === '/rump_frontend/getHomeParam/') return reply({code:o.header.Cookie.includes('gw=verified')?0:11})
-      if (path === '/plat/') return reply('ok')
-      if (path.endsWith('/oauth/token')) {
-        assert.equal(form.username,'mock-ticket')
-        return reply({access_token:'fixture-card-token'})
-      }
-      if (path === '/berserker-base/user') return reply({data:{name:'test'}})
-      if (path.includes('/feeitem/')) {
-        assert.equal(o.header['synjones-auth'],'Bearer fixture-card-token')
-        if (mock.expired) return reply({code:401})
-        if (path.endsWith('singleFeeitem')) {
-          const feeitemid = url.searchParams.get('feeitemid')
-          return reply({code:0,feeitem:{feeitemid,bindStatus:feeitemid==='1'?1:0},sceneinfo:'campus:0#$#广州;building:4;room:8;'})
-        }
-        if (form.type === 'select') {
-          const [name,value] = [['广州校区',0],['04',4],['408',8]][form.level]
-          return reply({code:'200',map:{data:[{name,value}]}})
-        }
-        assert.equal(form.room,'8')
-        assert.equal(form.building,'4')
-        assert.equal(form.campus,'0')
-        return reply({map:{surplusCharge:form.feeitemid==='1'?'42.60':0}})
-      }
       throw Error('未模拟的请求 '+path)
     },
   }

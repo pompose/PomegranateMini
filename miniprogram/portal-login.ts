@@ -1,10 +1,8 @@
 import { ModeOfOperation, padding, utils } from './vendor/aes'
-import { Jar, gateway, card, auth, connect, policy, useFallback } from './campus-network'
+import { Jar, gateway, auth, connect } from './campus-network'
 import { PortalHttp, param, parseObject } from './portal-http'
-import { CampusCard, cardTransport } from './campus-card'
 
 const callback = gateway + '/rump_frontend/loginFromCas/'
-const cardService = card + '/berserker-auth/cas/login/wisedu?targetUrl=' + card + '/plat/?name=loginTransit'
 const methods: Record<string,string[]> = {
   '3': ['短信','reAuthDynamicCodeType'], '4': ['微信','reAuthWChatDynamicCodeType'],
   '5': ['今日校园','reAuthCpdailyDynamicCodeType'], '7': ['密保问题'], '10': ['OTP'],
@@ -60,7 +58,7 @@ export class PortalLogin {
   private failures: number
   private passed: Set<string>
   private complete: boolean
-  constructor(readonly vpn: boolean, readonly user: string) {
+  constructor(readonly user: string) {
     this.origin = auth
     this.recipient = ''
     this.types = []
@@ -68,8 +66,8 @@ export class PortalLogin {
     this.failures = 0
     this.passed = new Set<string>()
     this.complete = false
-    this.http = vpn ? new PortalHttp(true, new Jar()) : cardTransport(user)
-    this.service = vpn ? callback : cardService
+    this.http = new PortalHttp(true, new Jar())
+    this.service = callback
   }
   cancel() {
     this.pending = undefined
@@ -77,22 +75,13 @@ export class PortalLogin {
   }
   private loginUrl() { return this.origin + '/authserver/login?service=' + encodeURIComponent(this.service) }
   async start(password: string) {
-    let page
-    try {
-      page = await this.http.follow(this.vpn ? gateway + '/rump_frontend/login/' : this.loginUrl())
-    } catch (e) {
-      if (this.vpn || this.http.vpn || policy() !== 0 || !/无法连接校园服务|未授权该校园服务域名/.test((e as Error).message)) throw e
-      this.http.check()
-      useFallback('cardsp.gdufe.edu.cn')
-      this.http = cardTransport(this.user)
-      page = await this.http.follow(this.loginUrl())
-    }
-    if (this.vpn && page.url.startsWith('http://authserver.gdufe.edu.cn/')) this.origin = auth.replace('https:', 'http:')
+    const page = await this.http.follow(gateway + '/rump_frontend/login/')
+    if (page.url.startsWith('http://authserver.gdufe.edu.cn/')) this.origin = auth.replace('https:', 'http:')
     if (!page.url.startsWith(this.origin + '/authserver/login') &&
-        !(this.vpn && page.url === gateway + '/rump_frontend/login/')) throw Error('统一认证入口异常')
+        page.url !== gateway + '/rump_frontend/login/') throw Error('统一认证入口异常')
     const form = passwordForm(page.html)
     let captcha = form.required
-    if (!captcha && this.vpn) {
+    if (!captcha) {
       const probe = await this.http.request(this.origin + '/authserver/checkNeedCaptcha.htl?username=' + encodeURIComponent(this.user))
       const flag = String(parseObject(probe.body).isNeed)
       if (!/^(true|false|0|1)$/.test(flag)) throw Error('无法确认验证码要求')
@@ -114,17 +103,12 @@ export class PortalLogin {
     this.pending = undefined
     return this.finish(await this.http.follow(this.loginUrl(), form))
   }
-  private async finish(page: { url:string; html:string; ticket:string }) {
-    const {html, url, ticket} = page
-    if (this.vpn) {
-      const status = await this.http.request(gateway + '/rump_frontend/getHomeParam/')
-      if (status.status === 200 && /^\s*\{/.test(status.body) && String(parseObject(status.body).code) === '0') {
-        this.http.check()
-        connect(this.user, this.http.jar)
-        this.complete = true
-      }
-    } else if (ticket) {
-      await new CampusCard(this.user,this.http).authorize(ticket)
+  private async finish(page: { url:string; html:string }) {
+    const {html, url} = page
+    const status = await this.http.request(gateway + '/rump_frontend/getHomeParam/')
+    if (status.status === 200 && /^\s*\{/.test(status.body) && String(parseObject(status.body).code) === '0') {
+      this.http.check()
+      connect(this.user, this.http.jar)
       this.complete = true
     }
     if (this.complete) return {...initialAuth(),stage:'ready'}
@@ -133,11 +117,11 @@ export class PortalLogin {
     const json = (/\breAuthParams\s*=\s*(\{[\s\S]*?\})\s*(?:;|<\/script>|$)/.exec(html) || [])[1]
     const config = json ? parseObject(json) : {}
     const service = config.service || param(url,'service') || this.service
-    if (![this.service, this.service.replace(/\/$/,''), ...(this.vpn ? [] : [callback])].includes(service))
+    if (![this.service, this.service.replace(/\/$/,'')].includes(service))
       throw Error('无法识别验证回调地址')
     this.service = service
     this.recipient = config.reAuthUserId || this.user
-    const fixed = config.reAuthType || (this.vpn && param(url,'reAuthType'))
+    const fixed = config.reAuthType || param(url,'reAuthType')
     const types = new Set<string>()
     if (fixed) types.add(String(fixed))
     else {

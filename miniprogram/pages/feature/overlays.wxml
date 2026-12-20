@@ -93,32 +93,6 @@
       <view mark:ink="plainAction:8" class="plainAction" bindtap="editOtp" data-i="{{menuIndex}}">编辑账户</view>
       <view mark:ink="plainAction:8" class="plainAction danger" bindtap="deleteOtp" data-i="{{menuIndex}}">删除账户</view>
     </block>
-    <block wx:elif="{{sheet==='选择宿舍'&&!demo}}">
-      <view class="wrap">
-        <view wx:for="{{['校区','楼栋','房间']}}" wx:key="*this" class="chip {{index===roomStep?'selectedChip':''}}" data-level="{{index}}" bindtap="changeRoom">{{dorm[index]||item}}</view>
-      </view>
-      <view wx:if="{{error}}" class="error">{{error}}</view>
-      <view wx:if="{{loading}}" class="center"><pom-loading color="{{primaryText}}"/></view>
-      <scroll-view wx:elif="{{roomItems.length}}" id="rooms" mark:sheetlist="rooms" bindscroll="sheetScroll" show-scrollbar="{{false}}" type="list" scroll-y="{{!sheetDragging}}" style="height:{{roomItems.length*56}}px;max-height:50vh" enhanced bounces="{{false}}">
-        <view wx:for="{{roomItems}}" wx:key="id" class="row surface roomChoice {{item.id===roomSelected?'dormSelected':''}}" data-id="{{item.id}}" bindtap="changeRoom" aria-role="radio" aria-checked="{{item.id===roomSelected}}">
-          <view class="center dormRadio" style="color:{{item.id===roomSelected?primaryText:'var(--onSurfaceVariant)'}}"><view wx:if="{{item.id===roomSelected}}"></view></view>{{item.name}}
-        </view>
-      </scroll-view>
-      <view wx:else class="bodyMedium muted">没有可选项目</view>
-    </block>
-    <block wx:elif="{{sheet==='选择宿舍'}}">
-     <view class="row"><view mark:ink="chip:8" class="row chip {{dormCampus===item?'selectedChip':''}}" wx:for="{{campuses}}" wx:key="*this" data-name="{{item}}" bindtap="dormTab">{{item}}</view></view>
-     <view mark:ink="dormBuilding:16" class="row surface dormBuilding" wx:if="{{building}}" bindtap="dormBuilding">
-      <view class="grow"><view class="bodySmall muted">楼栋</view><view class="bodyLarge">{{building}}</view></view>
-      <image class="icon" src="/assets/{{dark?'night/':''}}ChevronRight.svg"/>
-     </view>
-     <view class="dormLevel labelLarge">{{building?'房间':'楼栋'}}</view>
-     <view mark:ink="roomChoice:16" class="row surface roomChoice {{dorm[building?2:1]===item?'dormSelected':''}}" wx:for="{{choices}}" wx:key="*this" bindtap="dormChoice" data-name="{{item}}" aria-role="radio" aria-checked="{{dorm[building?2:1]===item}}">
-      <view class="center dormRadio" style="color:{{dorm[building?2:1]===item?primaryText:'var(--onSurfaceVariant)'}}"><view wx:if="{{dorm[building?2:1]===item}}"></view></view>
-      <text class="bodyLarge">{{item}}</text>
-     </view>
-     <view wx:if="{{!choices.length}}" class="bodyMedium muted">没有可选项目</view>
-    </block>
     <block wx:elif="{{sheet==='添加课程'||sheet==='编辑课程'}}">
       <scroll-view id="sheetList72" mark:sheetlist="sheetList72" bindscroll="sheetScroll" show-scrollbar="{{false}}" type="list" scroll-y="{{!sheetDragging}}" style="height:372px;max-height:58vh" enhanced bounces="{{false}}">
         <input mark:control="true" bindfocus="focusField" bindblur="blurField" data-focus="{{'f13'}}" class="fieldBox {{focusedInput==='f13'?'fieldActive':''}}" placeholder="课程名称" data-k="course" value="{{lesson.course}}" bindinput="editLessonField"/>

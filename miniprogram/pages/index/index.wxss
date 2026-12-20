@@ -279,19 +279,6 @@
   width: 20px;
   height: 20px;
 }
-.lab {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 20px;
-  height: 18px;
-  background: var(--tertiaryContainer);
-  border-top-right-radius: 16px;
-}
-.flask {
-  width: 12px;
-  height: 12px;
-}
 .moduleLabel {
   font-size: 12px;
   line-height: 16px;
@@ -907,10 +894,6 @@
   color: var(--onPrimaryContainer);
 }
 .dark .auditTag,
-.dark .lab {
-  background: var(--tertiaryContainer);
-  color: var(--onTertiaryContainer);
-}
 .dark .hero {
   background: var(--primaryContainer);
 }
@@ -1031,7 +1014,6 @@
 .expandedGrid .moduleIcon { width: 44px; height: 44px; margin-bottom: 6px; }
 .expandedGrid .wideTile .moduleIcon { margin: 0 12px 0 0; }
 .expandedGrid .glyph { width: 24px; height: 24px; }
-.expandedGrid .lab { width: auto; padding: 0 8px 0 4px; border-bottom-left-radius: 4px; color: var(--onTertiaryContainer); font-size: 11px; }
 .expandedGrid .moduleLabel, .wideTile .moduleLabel { font-size: 14px; line-height: 20px; letter-spacing: .1px; }
 .tile.pairStart { margin-right: 2px; border-radius: 16px 4px 4px 16px; }
 .tile.pairEnd { border-radius: 4px 16px 16px 4px; }

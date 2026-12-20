@@ -74,7 +74,7 @@ function lessonDetails(rows: ReturnType<typeof decorate>, ids: number[]) {
 const sections: [string, string, string, number[]][] = [
   [
     '校园工具',
-    'OTP 紧急电话 教师信息 常用网站 校园地图 宿舍水电 图书馆 宣讲会',
+    'OTP 紧急电话 教师信息 常用网站 校园地图 用电查询 图书馆 宣讲会',
     'Security Phone ContactPage Web Map ElectricBolt LocalLibrary Campaign',
     [0, 1, 12, 3, 4, 6, 5, 21],
   ],
@@ -98,7 +98,6 @@ const modules = sections.map(([title, items, icons, ordinals]) => ({
     icon: icons.split(' ')[i] + ['', 'Blue', 'Pink'][ordinals[i] % 3],
     ink: 'moduleInk' + ordinals[i],
     shape: ordinals[i] % 12,
-    experimental: ordinals[i] === 6,
   })),
 }))
 // Keep related pairs on the same grid row. The selection entrance spans two columns.

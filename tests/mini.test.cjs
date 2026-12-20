@@ -736,11 +736,6 @@ test('自定义课程保存往返及非法周次', () => {
   for (const weeks of ['21周', '2-1周', '文本', '3周(双)'])
     assert.throws(() => lessonFromDraft({ ...draft, weeks }))
 })
-test('宿舍楼栋和房间联动，无效记录按校区选择默认房间', () => {
-  const { dormChoices, dormFor } = require('../miniprogram/room.ts')
-  assert.deepEqual(dormChoices('广州校区', '01').choices, ['301', '302'])
-  assert.equal(dormFor(1, ['广州校区', '04', '412'])[2], '205')
-})
 test('日视图保留所有重叠课程，课程别名和备注与原始数据分开', () => {
   const { planner, lessonId } = require('../miniprogram/planner.ts')
   const first = {

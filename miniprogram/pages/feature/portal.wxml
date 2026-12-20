@@ -1,5 +1,5 @@
-<view wx:if="{{title==='WebVPN'||title==='一卡通登录'}}" class="loginForm">
-  <view class="bodyMedium muted">{{title==='WebVPN'?'使用学校统一认证连接校园网':'使用学校统一认证查询宿舍水电'}}。密码和验证码不会保存。</view>
+<view wx:if="{{title==='WebVPN'}}" class="loginForm">
+  <view class="bodyMedium muted">使用学校统一认证连接校园网。密码和验证码不会保存。</view>
   <block wx:if="{{auth.stage==='password'}}">
     <view class="labelLarge muted">学号</view>
     <input class="fieldBox" type="number" maxlength="11" value="{{user}}" disabled="{{loading}}" placeholder="输入学号" data-k="portalUser" bindinput="field"/>
@@ -28,5 +28,4 @@
   <view class="cta center labelLarge {{loading?'loginBusy':''}}" bindtap="portalSubmit" style="background:{{accent}};color:{{onPrimary}}">
     <pom-loading wx:if="{{loading}}" size="{{24}}" color="{{onPrimary}}"/>{{loading?'正在认证':auth.stage==='password'?'登录':'验证'}}
   </view>
-  <view wx:if="{{title==='一卡通登录'&&connection!==1}}" class="plainAction" bindtap="go" data-name="WebVPN" style="color:{{primaryText}}">{{vpnAccount?'切换 WebVPN 账号':'登录 WebVPN'}}</view>
 </view>

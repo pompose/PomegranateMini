@@ -1,0 +1,45 @@
+.meterWidth {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px 0;
+}
+.meterCard { padding: 16px; margin-bottom: 12px; }
+.meterIcon { width: 40px; height: 40px; margin-right: 12px; position: relative; flex-shrink: 0; }
+.meterSymbol { position: relative; }
+.meterValue { font-size: 28px; line-height: 36px; margin-top: 4px; font-weight: 500; }
+.meterFigure { font-size: 20px; line-height: 28px; margin-top: 4px; font-weight: 500; }
+.meterHint { padding: 4px 0 12px; }
+.primary, .readingAt { color: var(--primary); }
+.readingAt, .lowWarning { margin-top: 8px; }
+.meterCard.surface.lowCard { background: var(--errorContainer); color: var(--onErrorContainer); }
+.lowCard .readingAt, .lowWarning { color: var(--onErrorContainer); }
+.reportLine { padding-top: 12px; margin-top: 12px; border-top: 0.5px solid var(--outlineVariant); }
+.meterTabs { background: var(--surface); display: flex; flex-direction: column; align-items: center; }
+.meterTabs .tabsShade { width: 100%; }
+.meterRange { height: 40px; font-weight: 500; }
+.meterWaiting { height: 104px; }
+.columns { height: 104px; align-items: flex-end; margin-top: 20px; }
+.column { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.bar { width: 70%; max-width: 28px; border-radius: 6px 6px 2px 2px; }
+.axis { padding-top: 6px; }
+.detailsTitle { margin: 16px 4px 10px; }
+.details { overflow: hidden; margin-bottom: 64px; }
+.detail { padding: 12px 16px; }
+.detail .muted { margin-top: 3px; }
+.selected { background: var(--secondaryContainer); color: var(--onSecondaryContainer); }
+.roomChoice { height: 52px; margin: 0 0 8px; border-radius: 16px; }
+.pick { height: 52px; padding: 0 12px; }
+.pick .icon { margin-right: 12px; }
+.roomDelete { width: 48px; height: 48px; }
+.pillAction { background: var(--primary); margin-top: 10px; }
+.dateField { padding: 0 2px; font-size: 14px; }
+.meterSetting { min-height: 56px; }
+.toggle {
+  width: 48px; height: 28px; border-radius: 18px; border: 2px solid var(--outline);
+  background: var(--surfaceContainerHighest); flex-shrink: 0;
+}
+.toggle view { margin-left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--outline); }
+.toggle.on { background: var(--primary); border-color: var(--primary); }
+.toggle.on view { width: 24px; height: 24px; margin-left: 22px; background: var(--onPrimary); }

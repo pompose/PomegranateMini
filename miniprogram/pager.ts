@@ -10,14 +10,13 @@ type Host = {
   tab?(e: Tap): void
   segment?(e: Tap): void
   selectRecord?(e: Tap): void
-  selectFee?(e: Tap): void
   ruleTab?(e: Tap): void
   changeLevel?(e: Tap): void
 }
 type Target = {
   index: number
   count: number
-  method: 'tab' | 'segment' | 'changeLevel' | 'selectRecord' | 'selectFee' | 'ruleTab'
+  method: 'tab' | 'segment' | 'changeLevel' | 'selectRecord' | 'ruleTab'
   key?: string
   strip?: Strip
   scales?: number[]
@@ -40,6 +39,8 @@ function target(d: Host['data']): Target | undefined {
   )
     return
   switch (d.title) {
+    case '用电查询':
+      return { index: d.fieldIndex, count: 4, method: 'segment', strip: d.strip }
     case '选课系统':
       if (!d.round) return
       break
@@ -50,8 +51,6 @@ function target(d: Host['data']): Target | undefined {
       return { index: Number(d.level), count: 2, method: 'changeLevel' }
     case '名称替换':
       return { index: d.ruleTarget, count: 2, method: 'ruleTab', scales: [0.5, 1] }
-    case '宿舍水电':
-      return { index: d.fee, count: 2, method: 'selectFee', scales: [0.5, 0.75] }
     case '紧急电话':
       return { index: d.campus, count: 2, method: 'segment', key: 'campus' }
     case '宣讲会':
@@ -301,7 +300,7 @@ export const pagerActions = {
       return select(this, t, i)
     }
     const method = e.currentTarget.dataset.handler as Target['method']
-    if (!['tab', 'segment', 'changeLevel', 'ruleTab', 'selectFee', 'selectRecord'].includes(method))
+    if (!['tab', 'segment', 'changeLevel', 'ruleTab', 'selectRecord'].includes(method))
       return
     const fn = this[method]
     if (fn) fn.call(this, e)

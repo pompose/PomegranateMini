@@ -2,11 +2,12 @@ import { demo } from './state'
 
 const key = 'androidThemeResume'
 const allowed = new Set(
-  '设置 紧急电话 教师信息 常用网站 校园地图 宿舍水电 图书馆 宣讲会 选课系统 全校课表 校历 考试安排 四六级 成绩 等级成绩 免听申请 教学通知 培养方案 执行计划 学业进度 学业预警 第二课堂 毕业审核'.split(
+  '设置 紧急电话 教师信息 常用网站 校园地图 用电查询 图书馆 宣讲会 选课系统 全校课表 校历 考试安排 四六级 成绩 等级成绩 免听申请 教学通知 培养方案 执行计划 学业进度 学业预警 第二课堂 毕业审核'.split(
     ' ',
   ),
 )
 const routes: Record<string, string> = {
+  'pages/electricity/electricity': '用电查询',
   'pages/program/program': '培养方案',
   'pages/enroll/enroll': '选课系统',
   'pages/activity/activity': '第二课堂',

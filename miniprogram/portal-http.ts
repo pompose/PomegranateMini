@@ -1,4 +1,4 @@
-import { Jar, auth, card, gateway, original, route, networkRevision } from './campus-network'
+import { Jar, auth, gateway, original, route, networkRevision } from './campus-network'
 
 type Fields = Record<string,string>
 type Result = { status: number; body: string; location: string }
@@ -17,7 +17,7 @@ export function parseObject(text: string) {
   throw Error('校园服务返回格式异常，请重新登录')
 }
 export function checkHost(url: string, vpn: boolean) {
-  const hosts = vpn ? [gateway, auth, card, 'http://authserver.gdufe.edu.cn'] : [auth, card]
+  const hosts = vpn ? [gateway, auth, 'http://authserver.gdufe.edu.cn'] : [auth]
   if (!hosts.some(h => url.startsWith(h + '/')) || /[\\\s]/.test(url) ||
     /\/(?:\.|%2e){1,2}(?:\/|[?#]|$)/i.test(url)) throw Error('无效的统一认证地址')
 }
@@ -99,13 +99,11 @@ export class PortalHttp {
     return response
   }
   async follow(url: string, form?: Fields) {
-    let ticket = ''
     for (let i = 0; i < 15; i++) {
       const result = await this.request(url, form)
       if (result.status >= 400) throw Error('统一认证请求失败，请重试')
       if (form && [307,308].includes(result.status)) throw Error('认证地址已变更，请重新登录')
       form = undefined
-      if (url.startsWith(card + '/')) ticket = param(url,'ticket') || ticket
       let link = result.location
       if (!link && this.vpn) {
         if (url.startsWith(gateway + '/frontend_static/frontend/login/cas_login.html'))
@@ -113,7 +111,7 @@ export class PortalHttp {
         else link = (/<a\b[^>]*\bid=["']url["'][^>]*\bhref=["']([^"']+)/i.exec(result.body) || [])[1] ||
           (/<meta\b[^>]*refresh[^>]*url=([^"'>]+)/i.exec(result.body) || [])[1] || ''
       }
-      if (!link) return {url, html: result.body, ticket}
+      if (!link) return {url, html: result.body}
       url = resolve(url, link, this.vpn)
     }
     throw Error('统一认证跳转次数过多')

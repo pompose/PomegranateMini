@@ -415,14 +415,6 @@ export async function load(
     }
     return type === '学业预警' ? list.slice((page - 1) * 10, page * 10) : list
   }
-  if (type === '宿舍水电')
-    return [
-      {
-        title: type,
-        detail: '复制学校服务入口',
-        url: 'https://cardsp.gdufe.edu.cn/plat/',
-      },
-    ]
   if (!account()) throw Error('请先登录教务系统')
   if (type === '毕业审核') {
     const html = await request('bygl/bybm')

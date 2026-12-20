@@ -33,11 +33,11 @@
  </block>
 </view>
    <template wx:elif="{{!recordMode||lane-current<=1&&current-lane<=1}}" is="laneBody"
-     data="{{title,wave,dark,primaryText,accent,colors,badgeColors,badgeInks,barSpace,capWidth,word,demo,cardUser,dorm:demo||lane===current?dorm:[],compact,badgeFrame,badgeId,contactGrid,contacts,builtin,aliases,rules,selection,ruleSelecting,fee:lane,fieldIndex:lane,list:lane===current?list:(lists[lane]||[]),loading:lane===current?loading:(!lists[lane]&&(title==='宣讲会'||title==='毕业审核'||title==='学业进度')),error:lane===current?error:'',hasMore}}"/>
+     data="{{title,wave,dark,primaryText,accent,colors,badgeColors,badgeInks,barSpace,capWidth,word,demo,compact,badgeFrame,badgeId,contactGrid,contacts,builtin,aliases,rules,selection,ruleSelecting,fieldIndex:lane,list:lane===current?list:(lists[lane]||[]),loading:lane===current?loading:(!lists[lane]&&(title==='宣讲会'||title==='毕业审核'||title==='学业进度')),error:lane===current?error:'',hasMore}}"/>
    <template is="listInset" data="{{bottom}}"/>
   </scroll-view>
   </view>
-  <view wx:if="{{title!=='宿舍水电'}}" aria-hidden="{{!laneTop[lane]}}" class="center backTopTarget inPane {{lane===current&&laneTop[lane]?'topVisible':''}}" style="bottom:{{bottom+12}}px" data-lane="{{lane}}" bindtap="laneToTop" aria-label="回到顶部"><template is="backToTopIcon" data="{{colors}}"/></view>
+  <view aria-hidden="{{!laneTop[lane]}}" class="center backTopTarget inPane {{lane===current&&laneTop[lane]?'topVisible':''}}" style="bottom:{{bottom+12}}px" data-lane="{{lane}}" bindtap="laneToTop" aria-label="回到顶部"><template is="backToTopIcon" data="{{colors}}"/></view>
 </template>
 <template name="laneBody"><include src="lane.wxml"/></template>
 <view mark:layer="{{prompt?'prompt':languageMenu?'languageMenu':otpForm?'otpForm':sheet?sheet:details?'details':alertExpanded?'alert':teacher?'teacher':book?'book':notice?'notice':progress?'progress':'page'}}" bindtouchstart="beginWave" bindtouchmove="moveWave" bindtouchend="endWave" bindtouchcancel="stopWave" class="root {{layerTransition}} {{dark?'dark':''}}" style="{{themeStyle}}padding-top:{{top}}px">
@@ -56,10 +56,6 @@
   <view wx:if="{{title==='名称替换'}}" class="row tabs">
     <view mark:local="tabInkHost{{index}}" wx:for="{{['教室','课程名称']}}" wx:key="*this" class="center tab tabInkHost{{index}}" data-i="{{index}}" bindtap="pagerTap" data-handler="ruleTab"><text class="tabLabel labelLarge" style="color:{{(tabPreview>=0?tabPreview===index:ruleTarget===index)?primaryText:('var(--onSurfaceVariant)')}}">{{item}}</text><template wx:if="{{wave.local==='tabInkHost'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
     <pom-tab-rail id="pagerRail" color="{{primaryText}}" offset="{{((ruleTarget)?(barSpace+capWidth>560?280:(barSpace+capWidth)/2):0)}}" scale="{{(ruleTarget?1:0.5)}}"/>
-  </view>
-  <view wx:if="{{title==='宿舍水电'}}" class="row tabs">
-   <view mark:local="tabInkHost{{index}}" wx:for="{{['电量','自来水']}}" wx:key="*this" class="center tab tabInkHost{{index}}" bindtap="pagerTap" data-handler="selectFee" data-i="{{index}}"><text class="labelLarge tabLabel" style="color:{{(tabPreview>=0?tabPreview===index:fee===index)?primaryText:('var(--onSurfaceVariant)')}}">{{item}}</text><template wx:if="{{wave.local==='tabInkHost'+index}}" is="localRipple" data="{{wave,inkColor:primaryText}}"/></view>
-    <pom-tab-rail id="pagerRail" color="{{primaryText}}" offset="{{((fee)?(barSpace+capWidth>560?280:(barSpace+capWidth)/2):0)}}" scale="{{(fee?0.75:0.5)}}"/>
   </view>
   <view wx:if="{{title==='紧急电话'||title==='校园地图'}}" class="row tabs">
     <view mark:local="tabInkHost{{index}}" wx:for="{{campuses}}" wx:key="*this" class="center tab tabInkHost{{index}}" data-k="campus" data-i="{{index}}" bindtap="pagerTap" data-handler="segment">
@@ -256,10 +252,10 @@
     <view class="article {{title==='教学通知'?'noticeArticle':''}}"><include src="article.wxml"/></view>
     <template is="listInset" data="{{bottom}}"/>
   </scroll-view>
-  <swiper wx:elif="{{paged}}" aria-hidden="{{!!progress}}" class="grow" style="width:100%" duration="{{260}}" current="{{title==='紧急电话'?campus:title==='名称替换'?ruleTarget:title==='宿舍水电'?fee:title==='宣讲会'?(offCampus?1:0):recordMode?(recordIndex<0?0:recordIndex):fieldIndex}}"
+  <swiper wx:elif="{{paged}}" aria-hidden="{{!!progress}}" class="grow" style="width:100%" duration="{{260}}" current="{{title==='紧急电话'?campus:title==='名称替换'?ruleTarget:title==='宣讲会'?(offCampus?1:0):recordMode?(recordIndex<0?0:recordIndex):fieldIndex}}"
     disable-touch="{{!!(pullMoving||pullRunning||selection.length||sheet||details||prompt||pulling||focusedInput)}}" bindchange="pagerChanged" bindtouchstart="pagerDown" bindtouchmove="pagerMove" bindtouchend="pagerUp" bindtouchcancel="pagerUp" bindtransition="pagerTransition" bindanimationfinish="pagerSettled">
     <swiper-item catchtouchmove="{{pullMoving||pullRunning?'blockSwipe':''}}" wx:for="{{recordMode?(recordLabels.length?recordLabels:[0]):[0,1]}}" wx:for-index="lane" wx:key="*this">
-      <template is="featureLane" data="{{lane,laneY,laneTop,cetGrid,cetName,cetExam,colors,badgeColors,badgeInks,wave:title==='学业进度'&&lane===fieldIndex?wave:null,current:title==='紧急电话'?campus:title==='名称替换'?ruleTarget:title==='宿舍水电'?fee:title==='宣讲会'?(offCampus?1:0):recordMode?(recordIndex<0?0:recordIndex):fieldIndex,title,dark,primaryText,accent,bottom,barSpace,capWidth,word,demo,cardUser,dorm,compact,badgeFrame,badgeId,recordMode,lists:laneLists,contactGrid,contacts:contactPages[lane],...rulePages[lane===1?1:0],ruleSelecting,list,loading,pulling,pullMoving,pullReady,error,needsLogin,hasMore,sheet,details,prompt,panDrag}}"/>
+      <template is="featureLane" data="{{lane,laneY,laneTop,cetGrid,cetName,cetExam,colors,badgeColors,badgeInks,wave:title==='学业进度'&&lane===fieldIndex?wave:null,current:title==='紧急电话'?campus:title==='名称替换'?ruleTarget:title==='宣讲会'?(offCampus?1:0):recordMode?(recordIndex<0?0:recordIndex):fieldIndex,title,dark,primaryText,accent,bottom,barSpace,capWidth,word,demo,compact,badgeFrame,badgeId,recordMode,lists:laneLists,contactGrid,contacts:contactPages[lane],...rulePages[lane===1?1:0],ruleSelecting,list,loading,pulling,pullMoving,pullReady,error,needsLogin,hasMore,sheet,details,prompt,panDrag}}"/>
     </swiper-item>
   </swiper>
   <scroll-view show-scrollbar="{{false}}" wx:elif="{{title!=='校园地图'}}" class="grow" scroll-y="{{!pullMoving}}" type="list" bindscrolltolower="more" bindscroll="teacherScroll" scroll-top="{{teacherListY}}" scroll-with-animation lower-threshold="{{title==='教师信息'||title==='图书馆'?220:50}}"

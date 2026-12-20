@@ -1,0 +1,124 @@
+<import src="../../header.wxml"/>
+<template name="meterIcon">
+  <view class="center meterIcon">
+    <view class="badgeCrop"><view class="badgeFrames"><pom-icon name="press" tint="{{fill}}"/></view></view>
+    <view class="icon meterSymbol"><pom-icon name="{{name}}" tint="{{ink}}"/></view>
+  </view>
+</template>
+<template name="period">
+  <view class="meterWidth meterBody" id="meterBody{{lane}}">
+    <view wx:if="{{lane===3&&!custom}}" class="center plainAction primary" bindtap="dates">{{l.dates}}</view>
+    <view wx:elif="{{failed}}" class="center plainAction primary" bindtap="retryPeriod">{{l.retry}}</view>
+    <view wx:elif="{{!panel}}" class="center meterWaiting"><pom-loading color="{{colors.primary}}"/></view>
+    <view wx:elif="{{panel.length===1}}" class="surface meterCard">
+      <view class="bodyMedium muted">{{lane===0?l.yesterday+' · ':''}}{{panel.from}}</view>
+      <view class="meterValue">{{panel.total?panel.total+' '+l.unit:panel.bars[0].remaining?l.unknown:l.empty}}</view>
+      <view wx:if="{{panel.bars[0].remaining}}" class="bodyMedium muted">{{l.remaining}} {{panel.bars[0].remaining}} {{l.unit}}</view>
+    </view>
+    <block wx:else>
+      <view wx:if="{{panel.known}}" class="surface meterCard">
+        <view class="row">
+          <view class="grow"><view class="bodyMedium muted">{{l.total}}</view><view class="meterFigure">{{panel.total}} {{l.unit}}</view></view>
+          <view class="grow"><view class="bodyMedium muted">{{l.average}}</view><view class="meterFigure">{{panel.average}} {{l.unit}}</view></view>
+        </view>
+        <view class="row columns">
+          <view wx:for="{{panel.bars}}" wx:key="day" class="grow column" data-day="{{item.day}}" bindtap="selectDay" aria-label="{{item.day+' '+(item.value||l.unknown)}}">
+            <view class="bar" style="height:{{item.height||2}}%;background:{{!item.value?colors.outlineVariant:selected===item.day?colors.tertiary:colors.primary}}"/>
+          </view>
+        </view>
+        <view class="row bodyMedium muted axis">
+          <text>{{panel.first}}</text><view class="grow center primary">{{selected?marker:''}}</view><text>{{panel.last}}</text>
+        </view>
+        <view wx:if="{{panel.known!==panel.length}}" class="bodyMedium muted">{{l.partial}} · {{panel.known}} / {{panel.length}}</view>
+      </view>
+      <view class="row detailsTitle">
+        <text class="heading grow">{{l.details}}</text>
+        <block wx:if="{{panel.pages>1}}">
+          <text class="plainAction {{panel.page?'primary':'muted'}}" data-page="{{panel.page-1}}" bindtap="turn">‹</text>
+          <text class="labelLarge">{{panel.page+1}} / {{panel.pages}}</text>
+          <text class="plainAction {{panel.page+1<panel.pages?'primary':'muted'}}" data-page="{{panel.page+1}}" bindtap="turn">›</text>
+        </block>
+      </view>
+      <view class="surface details">
+        <view wx:for="{{panel.bars}}" wx:key="day" class="row detail {{selected===item.day?'selected':''}}" data-day="{{item.day}}" bindtap="selectDay">
+          <view class="grow"><view class="heading">{{item.day}}</view>
+            <view class="bodyMedium muted">{{item.remaining?l.remaining+' '+item.remaining+' '+l.unit:l.empty}}</view>
+          </view>
+          <text class="heading {{item.value?'primary':'muted'}}">{{item.value?item.value+' '+l.unit:l.unknown}}</text>
+        </view>
+      </view>
+    </block>
+    <template is="listInset" data="{{bottom}}"/>
+  </view>
+</template>
+<view class="root {{layerTransition}} {{dark?'dark':''}}" style="{{themeStyle}}padding-top:{{top}}px" mark:layer="{{prompt?'prompt':sheet||'page'}}" bindtouchstart="beginWave" bindtouchmove="moveWave" bindtouchend="endWave" bindtouchcancel="stopWave">
+  <include src="../../header.wxml"/>
+  <template is="syncStamp" data="{{syncText,syncVisible,pulling}}"/>
+  <template is="toolbarShadow"/>
+  <template wx:if="{{pullVisible}}" is="pullIndicator" data="{{pullOffset,pullRunning,pullMoving,pullContainer,pullInk}}"/>
+  <scroll-view class="grow" type="custom" enhanced bounces="{{false}}" show-scrollbar="{{false}}" id="refreshMeter" scroll-y="{{!pullMoving}}" scroll-with-animation scroll-top="{{scrollY}}" bindscroll="scroll"
+    data-refresh="{{code&&!loading&&!sheet&&!prompt&&!panDrag}}" bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel">
+    <list-view>
+      <view class="meterWidth">
+        <view class="row surface meterCard" mark:ink="meterCard:16" bindtap="pickRoom" hover-class="pressed">
+          <template is="meterIcon" data="{{name:'School',fill:colors.primaryContainer,ink:colors.onPrimaryContainer}}"/>
+          <text class="heading grow">{{l.dorm}}</text>
+          <text class="primary heading">{{code?saved[0].label:l.select}}</text>
+        </view>
+        <view wx:if="{{!code}}" class="bodyMedium muted meterHint">{{l.start}}</view>
+        <block wx:else>
+          <view class="surface meterCard {{latest.remaining&&latest.remaining*1<threshold?'lowCard':''}}">
+            <view class="row">
+              <template is="meterIcon" data="{{name:'ElectricBolt',fill:latest.remaining&&latest.remaining*1<threshold?colors.error:colors.primaryContainer,ink:latest.remaining&&latest.remaining*1<threshold?colors.onError:colors.onPrimaryContainer}}"/>
+              <view class="grow">
+                <view class="{{latest?'bodyMedium':'heading'}}">{{l.balance}}</view>
+                <view class="meterValue" wx:if="{{latest.remaining}}">{{latest.remaining}} {{l.unit}}</view>
+                <view class="bodyMedium muted" wx:elif="{{!loading&&!error}}">{{l.empty}}</view>
+              </view>
+              <pom-loading wx:if="{{loading&&!pulling}}" color="{{primaryText}}"/>
+              <text wx:elif="{{error}}" class="plainAction primary" bindtap="pull">{{l.retry}}</text>
+            </view>
+            <view wx:if="{{latest}}" class="bodyMedium readingAt">{{l.reading}} · {{latest.day}} {{latest.time}}</view>
+            <view wx:if="{{latest.remaining&&latest.remaining*1<threshold}}" class="labelLarge lowWarning">{{warning}}</view>
+          </view>
+          <view class="surface meterCard" mark:ink="meterCard:16" bindtap="settings" hover-class="pressed">
+            <view class="row">
+              <template is="meterIcon" data="{{name:'NotificationsActive',fill:colors.primaryContainer,ink:colors.onPrimaryContainer}}"/>
+              <text class="heading grow">{{l.settings}}</text>
+              <image class="icon" src="/assets/{{dark?'night/':''}}ChevronRight.svg"/>
+            </view>
+            <view wx:for="{{notices}}" wx:key="kind" wx:if="{{item.kind!=='low'}}" class="reportLine">
+              <view class="row"><text class="grow labelLarge">{{l[item.kind]}}</text><text class="heading primary">{{item.value}} {{l.unit}}</text></view>
+              <view class="bodyMedium muted">{{item.from}}{{item.to!==item.from?' – '+item.to:''}}</view>
+            </view>
+          </view>
+        </block>
+      </view>
+    </list-view>
+    <sticky-header wx:if="{{panels[0]}}">
+      <view class="meterTabs">
+        <pom-tab-rail id="pagerRail" color="{{primaryText}}" strip="{{strip}}" current="{{fieldIndex}}">
+          <view wx:for="{{tabs}}" wx:key="*this" class="center tabTarget" style="width:{{strip.slots[index].size}}px" bindtap="pagerTap" data-handler="segment" data-i="{{index}}">
+            <text class="tabLabel" style="color:{{(tabPreview>=0?tabPreview:fieldIndex)===index?primaryText:colors.onSurfaceVariant}}">{{item}}</text>
+          </view>
+        </pom-tab-rail>
+        <view class="tabsShade"/>
+        <view wx:if="{{fieldIndex>0&&periods[fieldIndex]}}" class="center meterRange {{fieldIndex===3?'primary':''}}" bindtap="tapRange">
+          {{periods[fieldIndex].from}} – {{periods[fieldIndex].to}}<text wx:if="{{fieldIndex===3}}"> ▾</text>
+        </view>
+      </view>
+    </sticky-header>
+    <list-view wx:if="{{panels[0]}}">
+      <swiper style="height:{{height}}px;width:100%" current="{{fieldIndex}}" duration="{{260}}" disable-touch="{{!!(pullMoving||pullRunning||sheet||prompt||pulling)}}" bindchange="pagerChanged" bindtouchstart="pagerDown" bindtouchmove="pagerMove" bindtouchend="pagerUp" bindtouchcancel="pagerUp" bindtransition="pagerTransition" bindanimationfinish="periodSettled">
+        <swiper-item catchtouchmove="{{pullMoving||pullRunning?'blockSwipe':''}}" wx:for="{{tabs}}" wx:key="*this" wx:for-index="lane">
+          <template is="period" data="{{lane,panel:panels[lane],l,custom,colors,selected,marker,bottom,failed:failed[lane]}}"/>
+        </swiper-item>
+      </swiper>
+    </list-view>
+  </scroll-view>
+  <view class="center backTopTarget {{showTop?'topVisible':''}}" style="bottom:{{bottom+12}}px" bindtap="toTop" aria-label="回到顶部"><template is="backToTopIcon" data="{{colors}}"/></view>
+  <include src="sheets.wxml"/>
+  <template wx:if="{{prompt}}" is="materialPrompt" data="{{prompt,accent,dark,primaryText}}"/>
+  <template is="touchRipple" data="{{wave,layer:prompt?'prompt':sheet||'page'}}"/>
+  <page-container wx:if="{{!rearmingBack&&(prompt||sheet)}}" show="{{true}}" overlay="{{false}}" duration="{{0}}" bindafterleave="nativeBack" custom-style="height:0;background:transparent;"/>
+</view>

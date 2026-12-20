@@ -3,7 +3,6 @@ import { toolbar, Action } from './navigation'
 const actionMap: Record<string, Action[]> = {
   登录: [],
   WebVPN: [],
-  一卡通登录: [],
   四六级: [
     { label: '考试提醒', icon: 'Info' },
     { label: '刷新', icon: 'Refresh' },
@@ -22,6 +21,6 @@ export function barForFeature(title: string) {
     title,
     actionMap[title] || [{ label: '刷新', icon: 'Refresh' }],
     insets().barSpace,
-    demo() && !['登录','WebVPN','一卡通登录'].includes(title),
+    demo() && !['登录','WebVPN'].includes(title),
   )
 }

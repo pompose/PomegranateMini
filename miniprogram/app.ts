@@ -1,3 +1,4 @@
+import { watchMeters } from './meter-reminders'
 import { restoreGateway } from './campus-network'
 import { beginSession, foreground, rememberPosition, systemTheme } from './theme-resume'
 import { demo, prefs, updateNavigationTheme } from './state'
@@ -28,11 +29,13 @@ App({
   },
   onHide() {
     hidden = true
+    watchMeters(false)
     rememberPosition()
   },
   onShow() {
     hidden = false
     applySystemTheme(systemTheme())
+    watchMeters(true)
   },
   onThemeChange({ theme }) {
     if (!hidden) applySystemTheme(theme)

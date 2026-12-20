@@ -1,5 +1,4 @@
 import { PortalLogin, initialAuth } from '../../portal-login'
-import { currentCard, clearCard, Choice } from '../../campus-card'
 import { changePolicy, policy, vpnUser, disconnectVpn, networkRevision, rememberGateway, restoreGateway } from '../../campus-network'
 import { loadCodes, personalCodes, saveCodes } from '../../secure-store'
 import { attach, disconnect, signIn } from '../../activity'
@@ -33,7 +32,6 @@ import {
   mapGroups,
   overview,
 } from '../../mapView'
-import { dormChoices, dormFor, demoDorms } from '../../room'
 import { shorten, courseDays, periods, editLesson, lessonFromDraft } from '../../calendar'
 import { exemptionView } from '../../records'
 import { terms } from '../../study'
@@ -248,10 +246,6 @@ Page({
     editIndex: -1,
     rememberVpn:false,
     auth: initialAuth(), portalError:'', codeValue:'', otpNames:[] as string[],
-    cardUser:'', roomItems:[] as Choice[], roomStep:0, roomSelected:'',
-    dorm: [] as string[],
-    fee: 0,
-    ...dormChoices('广州校区'),
     paged: false,
     recordMode: false,
     contactGrid: contactLayout(360),
@@ -431,9 +425,6 @@ Page({
   fields: {} as Fields,
   portal: null as PortalLogin | null,
   otpChoices: [] as OtpAccount[],
-  roomOptions: [] as Choice[][],
-  roomIds: [] as string[],
-  dormRequest: 0,
   connectionRevision: 0,
   submittedWord: '',
   items: [] as Row[],
@@ -475,11 +466,10 @@ Page({
       paged:
         ['紧急电话', '名称替换', '宣讲会', '毕业审核', '学业进度', '执行计划', '四六级'].includes(
           title,
-        ) ||
-        title === '宿舍水电',
+        ),
       recordMode: title === '执行计划',
       bar: title === '四六级' ? cetBar('') : barForFeature(title),
-      pullReady: ['教学通知', '宣讲会', '毕业审核'].includes(title) || title === '宿舍水电',
+      pullReady: ['教学通知', '宣讲会', '毕业审核'].includes(title),
       contacts: contactList(prefs().campus),
       ...settings(),
       placeholder:
@@ -504,7 +494,7 @@ Page({
         '毕业审核',
         '学业预警',
         '学业进度',
-        '设置', 'WebVPN', '一卡通登录',
+        '设置', 'WebVPN',
         '名称替换',
         '常用网站',
         '四六级',
@@ -512,19 +502,13 @@ Page({
         '自定义课程',
         '紧急电话',
         'OTP',
-        '宿舍水电',
       ].includes(title),
     })
     if (title === '图书馆') {
       this.setData({ hasMore: false })
       return
     }
-    if (title === 'WebVPN' || title === '一卡通登录') return
-    if (title === '宿舍水电') {
-      if (!demo()) return
-      this.setData({ dorm: dormFor(prefs().campus, wx.getStorageSync('demo-dorm')) })
-      return
-    }
+    if (title === 'WebVPN') return
     if (title === '登录') {
       this.cancelLogin = startLogin()
       this.captcha()
@@ -585,7 +569,7 @@ Page({
     const changed = this.connectionRevision !== networkRevision()
     this.connectionRevision = networkRevision()
     if (changed) this.setData({ vpnAccount:vpnUser() })
-    if (!demo() && ['登录','设置','一卡通登录'].includes(this.data.title)) {
+    if (!demo() && ['登录','设置'].includes(this.data.title)) {
       const pending = restoreGateway()
       if (pending) pending.then(() => {
         if (this.visible) this.setData({vpnAccount:vpnUser()})
@@ -600,11 +584,6 @@ Page({
       this.setData({loading:false, vpnAccount:vpnUser(), captcha:''})
       this.captcha()
     }
-    if (this.data.title === '宿舍水电' && !demo()) {
-      const card = currentCard(account())
-      if (changed || this.data.cardUser !== (card ? card.user : '')) this.loadDorm()
-    }
-    if (this.data.title === '一卡通登录' && changed) this.resetPortal()
     if (this.data.title === 'OTP') {
       this.loadOtp()
       clearInterval(this.timer)
@@ -638,7 +617,6 @@ Page({
     if (this.portal) this.portal.cancel()
     this.portal = null
     this.otpChoices = []
-    this.dormRequest++
     Object.keys(this.siteTimers).forEach(key => clearTimeout(this.siteTimers[key]))
     this.sheetCancel()
     this.resetApplicationMotion()
@@ -888,17 +866,10 @@ Page({
     // Keep separate render frames even for synchronous demo and cached results.
     const settled = new Promise<void>((resolve) => setTimeout(resolve, 220))
     try {
-      if (title === '宿舍水电') {
-        if (demo()) {
-          this.refreshDorm()
-          await new Promise<void>((resolve) => setTimeout(resolve, 500))
-        } else await this.loadDorm()
-      } else {
-        if (title === '教学通知') {
-          clearTimeout(this.noticeTimer)
-        }
-        await this.reload(false, true)
+      if (title === '教学通知') {
+        clearTimeout(this.noticeTimer)
       }
+      await this.reload(false, true)
     } finally {
       await settled
       if (token === this.pullSequence) this.setData({ pulling: false })
@@ -1592,7 +1563,7 @@ Page({
         if (requestId !== this.version || !this.cancelLogin) return
         await sync(this.data.term, user)
         if (requestId !== this.version || !this.cancelLogin) return
-        if (user !== account()) { disconnect(); clearCard() }
+        if (user !== account()) disconnect()
         wx.setStorageSync('account', user)
         wx.setStorageSync('demo', false)
         this.cancelLogin = null
@@ -1689,7 +1660,6 @@ Page({
       if (language) wx.setStorageSync('language', index)
       else if (index !== policy()) {
         changePolicy(index)
-        clearCard()
         clearSession()
         disconnect()
       }
@@ -1724,7 +1694,6 @@ Page({
   },
   disconnectNetwork() {
     disconnectVpn()
-    clearCard()
     disconnect()
     clearSession()
     this.setData({ vpnAccount: '' })
@@ -1741,10 +1710,9 @@ Page({
       passwordVersion:this.data.passwordVersion + 1 })
   },
   async portalSubmit(e: Tap) {
-    if (this.data.loading || !['WebVPN','一卡通登录'].includes(this.data.title)) return
+    if (this.data.loading || this.data.title !== 'WebVPN') return
     const operation = e.currentTarget.dataset.op
     const {stage} = this.data.auth
-    const vpn = this.data.title === 'WebVPN'
     const user = (this.fields.portalUser == null ? this.data.user : this.fields.portalUser).trim()
     const password = this.fields.portalPassword || ''
     const code = this.fields.portalCode || ''
@@ -1754,9 +1722,8 @@ Page({
       let auth
       if (stage === 'password') {
         if (!/^\d{1,11}$/.test(user) || !password) throw Error('请填写学号和统一认证密码')
-        if (!vpn && account() && user !== account()) throw Error('请使用当前教务账号登录一卡通')
         if (this.portal) this.portal.cancel()
-        this.portal = new PortalLogin(vpn,user)
+        this.portal = new PortalLogin(user)
         auth = await this.portal.start(password)
       } else {
         if (!this.portal) throw Error('请重新登录')
@@ -1774,15 +1741,12 @@ Page({
       if (revision !== this.version) return
       this.fields = {portalUser:user}
       if (auth.stage === 'ready') {
-        if (vpn) {
-          if (this.data.rememberVpn) {
-            try { await rememberGateway() } catch { toast('网关会话仅在本次运行有效') }
-          }
-          if (revision !== this.version) return
-          clearCard()
-          clearSession()
-          disconnect()
+        if (this.data.rememberVpn) {
+          try { await rememberGateway() } catch { toast('网关会话仅在本次运行有效') }
         }
+        if (revision !== this.version) return
+        clearSession()
+        disconnect()
         this.portal = null
         wx.navigateBack()
         return
@@ -1825,105 +1789,6 @@ Page({
     this.otpChoices = []
     this.fields.portalCode = totp(a.secret,a.digits,a.period)
     this.setData({codeValue:this.fields.portalCode, sheet:''})
-  },
-  async loadDorm(ids?: string[]) {
-    const request = ++this.dormRequest
-    const session = currentCard(account())
-    const fee = this.data.fee
-    if (!session) {
-      this.roomOptions = []
-      this.roomIds = []
-      this.setData({cardUser:'', dorm:[], choices:[], roomItems:[], loading:false, sheet:'', error:''})
-      return
-    }
-    this.setData({cardUser:session.user,loading:true,error:''})
-    try {
-      const result = await (ids ? session.select(fee,ids) : session.initial(fee))
-      if (request !== this.dormRequest || currentCard(account()) !== session) return
-      this.roomOptions = result.options
-      this.roomIds = result.selected.map(c => c.id)
-      const dorm = result.selected.map(c => c.name)
-      if (result.amount) dorm.push(fee ? '' : result.amount, fee ? result.amount : '')
-      this.setData({dorm})
-      if (this.data.sheet === '选择宿舍') {
-        if (result.amount) this.setData({sheet:''})
-        else this.roomLevel(this.roomIds.length)
-      }
-    } catch (e) {
-      if (request !== this.dormRequest) return
-      const error = (e as Error).message
-      if (!currentCard(account())) this.setData({cardUser:'',dorm:[],sheet:''})
-      this.setData({error})
-    } finally {
-      if (request === this.dormRequest) this.setData({loading:false})
-    }
-  },
-  roomLevel(level: number) {
-    if (level < 0 || level > 2 || !this.roomOptions[level]) return
-    this.setData({roomStep: level, roomItems: this.roomOptions[level], roomSelected: this.roomIds[level] || ''})
-  },
-  changeRoom(e: Tap) {
-    if (this.data.loading || this.data.sheet !== '选择宿舍') return
-    const { level, id } = e.currentTarget.dataset
-    if (level != null) return this.roomLevel(+level)
-    if (!this.data.roomItems.some(c => c.id === id)) return
-    this.loadDorm([...this.roomIds.slice(0,this.data.roomStep), id])
-  },
-  cardLogout() {
-    clearCard()
-    this.loadDorm()
-  },
-  selectFee(e: Tap) {
-    const fee = Number(e.currentTarget.dataset.i)
-    if (fee === this.data.fee) return
-    this.setData({ fee })
-    if (!demo()) {
-      this.setData({dorm:[]})
-      this.roomOptions = []
-      this.loadDorm()
-    }
-  },
-  refreshDorm() {
-    const dorm = this.data.dorm
-    if (dorm.length && !dorm[2]) return
-    this.setData({ dorm: dormFor(this.data.campus, wx.getStorageSync('demo-dorm')) })
-  },
-  pickDorm() {
-    if (!this.data.demo) {
-      if (!this.data.cardUser) return open('一卡通登录')
-      if (this.data.loading) return
-      if (!this.roomOptions.length) return this.loadDorm()
-      this.roomLevel(Math.min(2,this.roomIds.length))
-      this.setData({sheet:'选择宿舍'})
-      return
-    }
-    const [campus, building] = this.data.dorm
-    this.setData({ sheet: '选择宿舍', ...dormChoices(campus, building) })
-  },
-  dormTab(e: Tap) {
-    const campus = e.currentTarget.dataset.name
-    if (campus === this.data.dormCampus) return
-    this.setData({ ...dormChoices(campus), dorm: [campus] })
-  },
-  dormBuilding() {
-    this.setData(dormChoices(this.data.dormCampus))
-  },
-  dormChoice(e: Tap) {
-    if (!demo() || this.data.sheet !== '选择宿舍') return
-    const { building, dormCampus } = this.data
-    const name = String(e.currentTarget.dataset.name)
-    if (!building) {
-      const dorm = this.data.dorm
-      this.setData({
-        ...dormChoices(dormCampus, name),
-        dorm: dorm[1] === name ? dorm : [dormCampus, name],
-      })
-      return
-    }
-    const dorm = demoDorms.find((r) => r[0] === dormCampus && r[1] === building && r[2] === name)
-    if (!dorm) return
-    wx.setStorageSync('demo-dorm', dorm.slice(0, 3))
-    this.setData({ dorm, sheet: '' })
   },
   editCourse(i = -1) {
     enterLayer(this, '.panel')
@@ -2071,12 +1936,6 @@ Page({
     }
     if (label === '添加课程') {
       this.editCourse()
-      return
-    }
-    if (this.data.title === '宿舍水电') {
-      if (!demo()) return this.data.cardUser ? this.loadDorm() : open('一卡通登录')
-      this.refreshDorm()
-      toast('已刷新演示数据')
       return
     }
     if (label === '更多' && this.data.title === '四六级') {
@@ -2341,7 +2200,6 @@ Page({
     this.search()
   },
   retryList() {
-    if (this.data.title === '宿舍水电') return void this.loadDorm()
     if (this.data.appendFailed) {
       this.setData({ error: '', appendFailed: false })
       this.more()

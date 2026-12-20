@@ -10,13 +10,12 @@ require.extensions['.ts'] = (m, path) =>
   )
 const fixture = require('./portal-fixture.cjs')
 const {PortalLogin} = require('../miniprogram/portal-login.ts')
-const {currentCard,clearCard,boundRoom} = require('../miniprogram/campus-card.ts')
 const {PortalHttp} = require('../miniprogram/portal-http.ts')
 const {Jar,connect,disconnectVpn,vpnUser,route,original,serviceRequest,changePolicy,gateway,auth} = require('../miniprogram/campus-network.ts')
 const request = (url,method='GET',user='123') => new Promise((resolve,reject) =>
   serviceRequest({url,method,success:resolve,fail:e=>reject(Error(e.errMsg))},user))
 test.beforeEach(() => { global.wx = fixture() })
-test.afterEach(() => {clearCard(); disconnectVpn(); delete global.wx})
+test.afterEach(() => {disconnectVpn(); delete global.wx})
 
 test('OTP 加密写入、重启恢复、容量不足回滚和删除',async () => {
   const file = require.resolve('../miniprogram/secure-store.ts')
@@ -57,7 +56,7 @@ test('WebVPN 仅路由指定校园域名，网关地址不二次转换', () => {
   assert.equal(route(other),other)
 })
 test('WebVPN 先完成图形验证和多因素验证，再检查网关会话', async () => {
-  const session = new PortalLogin(true,'123')
+  const session = new PortalLogin('123')
   assert.equal((await session.start('fixture-password')).stage,'captcha')
   assert.ok((await session.refresh()).captcha.startsWith('data:image/png'))
   const verify = await session.submitPassword('7777')
@@ -102,22 +101,6 @@ test('自动模式按服务切换，失败的写入只提交一次，直连不�
   changePolicy(1)
   await assert.rejects(request(url),/timeout/)
   assert.equal(calls.length,5)
-})
-test('一卡通按费用项目恢复学校绑定和本机记录，未匹配的房间不查询，过期后清理会话',async () => {
-  const session = new PortalLogin(false,'123')
-  assert.equal((await session.start('fixture-password')).stage,'ready')
-  const api = currentCard('123')
-  assert.equal(currentCard('456'),undefined)
-  assert.deepEqual(boundRoom('campus:0;campus:1;building:2;room:3'),[])
-  assert.equal((await api.initial(0)).amount,'42.60')
-  assert.equal((await api.initial(1)).selected.length,0)
-  assert.equal((await api.select(1,['0','4','9'])).selected.length,2)
-  assert.equal((await api.select(1,['0','4','8'])).amount,'0')
-  assert.equal((await api.initial(1)).amount,'0')
-  assert.doesNotMatch(JSON.stringify([...wx.storage]),/fixture-password|fixture-card-token|mock-ticket/)
-  wx.expired = true
-  await assert.rejects(api.initial(1),/过期/)
-  assert.equal(currentCard('123'),undefined)
 })
 test('选课与退课即使使用 GET，超时后也不重发', async () => {
   for (const path of ['xsxkkc/ggxxxkOper','xsxkjg/xstkOper']) {

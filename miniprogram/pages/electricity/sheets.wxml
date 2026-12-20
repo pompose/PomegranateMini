@@ -1,0 +1,73 @@
+<view wx:if="{{sheet}}" class="scrim" bindtap="back">
+  <view class="panel" catchtap="holdPrompt" bindtouchstart="sheetStart" bindtouchmove="sheetMove" bindtouchend="sheetEnd" bindtouchcancel="sheetCancel" style="padding-bottom:{{bottom+14}}px;{{sheetStyle}}">
+    <view class="grabber"/>
+    <view class="row panelHeader">
+      <view class="grow heading">{{sheet==='rooms'?l.select:sheet==='threshold'?l.low:l[sheet]}}</view>
+      <image bindtap="back" class="icon hit" src="/assets/{{dark?'night/':''}}Close.svg"/>
+    </view>
+    <block wx:if="{{sheet==='rooms'}}">
+      <scroll-view id="rooms" mark:sheetlist="rooms" bindscroll="sheetScroll" type="list" scroll-y="{{!sheetDragging}}" enhanced bounces="{{false}}" show-scrollbar="{{false}}" style="height:{{saved.length*60}}px;max-height:48vh">
+        <view wx:for="{{saved}}" wx:key="code" class="row roomChoice {{item.code===code?'selected':''}}">
+          <view class="row grow pick" bindtap="choose" data-code="{{item.code}}" aria-role="radio" aria-checked="{{item.code===code}}">
+            <view class="icon"><pom-icon wx:if="{{item.code===code}}" name="Check" tint="{{primaryText}}"/></view>
+            <text class="heading">{{item.label}}</text>
+          </view>
+          <view class="center roomDelete" bindtap="remove" data-code="{{item.code}}" aria-label="{{l.remove+' '+item.label}}"><view class="icon"><pom-icon name="DeleteOutline" tint="{{colors.onSurfaceVariant}}"/></view></view>
+        </view>
+      </scroll-view>
+      <view class="center pillAction" bindtap="addRoom">{{l.add}}</view>
+    </block>
+    <block wx:elif="{{sheet==='add'}}">
+      <scroll-view id="addFields" mark:sheetlist="addFields" bindscroll="sheetScroll" type="list" scroll-y="{{!sheetDragging}}" enhanced bounces="{{false}}" show-scrollbar="{{false}}" style="height:{{block===buildingNames.length-1?266:192}}px;max-height:50vh">
+        <view class="bodyMedium muted">{{l.hint}}</view>
+        <picker range="{{buildingNames}}" value="{{block<0?0:block}}" bindchange="changeBuilding" mark:control="true">
+          <view class="row fieldBox"><text class="grow">{{block<0?l.choose:buildingNames[block]}}</text><text>▾</text></view>
+        </picker>
+        <view wx:if="{{block===buildingNames.length-1}}" class="row fieldBox"><input mark:control="true" class="grow" type="number" maxlength="2" data-key="building" value="{{building}}" bindinput="edit" placeholder="{{l.number}}"/></view>
+        <view class="row fieldBox"><input mark:control="true" class="grow" type="number" maxlength="5" data-key="number" value="{{number}}" bindinput="edit" bindconfirm="saveRoom" placeholder="{{l.room+' · 607 / 14607'}}"/></view>
+      </scroll-view>
+      <view class="center pillAction" bindtap="saveRoom">{{l.save}}</view>
+    </block>
+    <block wx:elif="{{sheet==='dates'}}">
+      <view class="row">
+        <picker class="grow" mode="date" value="{{from}}" start="2020-01-01" end="{{today}}" bindchange="changeDate" data-key="from" mark:control="true"><view class="center fieldBox dateField">{{from}}</view></picker>
+        <text> – </text>
+        <picker class="grow" mode="date" value="{{to}}" start="{{from}}" end="{{today}}" bindchange="changeDate" data-key="to" mark:control="true"><view class="center fieldBox dateField">{{to}}</view></picker>
+      </view>
+      <view class="center pillAction" bindtap="query">{{l.query}}</view>
+    </block>
+    <block wx:elif="{{sheet==='settings'}}">
+      <scroll-view id="reminders" mark:sheetlist="reminders" bindscroll="sheetScroll" type="list" scroll-y="{{!sheetDragging}}" enhanced bounces="{{false}}" show-scrollbar="{{false}}" style="height:{{324+(options.low?56:0)+(enabled?56:0)+(options.daily||options.weekly||options.monthly?56:0)}}px;max-height:62vh">
+        <view class="bodyMedium muted meterHint">{{saved[0].label}} · {{l.foreground}}</view>
+        <block wx:for="{{['low','daily','weekly','monthly']}}" wx:key="*this">
+          <view class="row meterSetting" data-key="{{item}}" bindtap="toggle" aria-role="switch" aria-checked="{{options[item]}}">
+            <text class="grow heading">{{l[item]}}</text>
+            <view class="row toggle {{options[item]?'on':''}}"><view/></view>
+          </view>
+          <view wx:if="{{item==='low'&&options.low}}" class="row meterSetting" bindtap="editThreshold">
+            <text class="grow">{{l.threshold}}</text><text class="primary">{{options.threshold}} {{l.unit}}</text>
+          </view>
+        </block>
+        <picker wx:if="{{enabled}}" mode="time" value="{{options.refresh}}" data-key="refresh" bindchange="changeTime" mark:control="true">
+          <view class="row meterSetting"><text class="grow">{{l.refresh}}</text><text class="primary">{{options.refresh}}</text></view>
+        </picker>
+        <picker wx:if="{{options.daily||options.weekly||options.monthly}}" mode="time" value="{{options.report}}" data-key="report" bindchange="changeTime" mark:control="true">
+          <view class="row meterSetting"><text class="grow">{{l.report}}</text><text class="primary">{{options.report}}</text></view>
+        </picker>
+      </scroll-view>
+    </block>
+    <block wx:elif="{{sheet==='threshold'}}">
+      <view class="bodyMedium">{{l.threshold}} ({{l.unit}})</view>
+      <view class="row fieldBox"><input class="grow" mark:control="true" type="digit" maxlength="8" data-key="limit" value="{{limit}}" bindinput="edit" bindconfirm="saveThreshold"/></view>
+      <view class="center pillAction" bindtap="saveThreshold">{{l.save}}</view>
+    </block>
+    <block wx:elif="{{sheet==='more'}}">
+      <view wx:for="{{bar.overflow}}" wx:key="label" wx:if="{{item.icon!=='MoreVert'}}" class="row meterSetting" data-label="{{item.label}}" bindtap="action">{{item.label}}</view>
+      <view class="row meterSetting" bindtap="toggleHolidays" aria-role="switch" aria-checked="{{holidays}}">
+        <text class="grow heading">{{l.holidays}}</text>
+        <view class="row toggle {{holidays?'on':''}}"><view/></view>
+      </view>
+      <view class="bodyMedium muted meterHint">{{l.holidayInfo}}</view>
+    </block>
+  </view>
+</view>

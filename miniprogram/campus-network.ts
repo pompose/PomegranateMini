@@ -6,12 +6,10 @@ const codes: Record<string,string> = {
   'jwxt.gdufe.edu.cn': 'LjIwNS4yMTguMTY5LjE2NS45NC4xNTMuMTk5LjE2NS4xOTkuMTUxLjk0LjE1OC4xNTEuMjE5Ljk5LjE0OS4yMTE=',
   '2ketang.gdufe.edu.cn': 'LjE0OS4yMDYuMTUwLjE2NS4xNDUuMTYwLjIwMi45NC4yMDAuMTUwLjE2NS4xNTkuMTUyLjE0OC4xNTQuMTUwLjIxOC45NS4xNDcuMjEw',
   'lib.gdufe.edu.cn': 'LjIwNy4yMDQuMTQ3Ljk1LjE1MS4xNTAuMjE2LjE1MC4xOTguOTYuMTQ5LjE1Ny4xNjguMTQ4LjE1Mi4xNjA=',
-  'cardsp.gdufe.edu.cn': 'LjE5OC4xOTYuMTYzLjE0OS4xNjMuMTYyLjE0NS4xNTEuMTk3LjE2Ny4xNTAuMTU4Ljk3LjIwMy4xNTMuMTY3LjE0Ny4xNDguMTU4',
   'authserver.gdufe.edu.cn': 'LjE5Ni4yMTYuMTY1LjE1My4xNjMuMTUxLjIxMy4xNjYuMTk4LjE2NC45NC4xNjAuMTUxLjIxOS4xNTUuMTUxLjE0Ny4xNTAuMTQ4LjIxNy4xMDAuMTU2LjE2MQ==',
 }
 
 export const gateway = 'https://sec.gdufe.edu.cn'
-export const card = 'https://cardsp.gdufe.edu.cn'
 export const auth = 'https://authserver.gdufe.edu.cn'
 const prefix = gateway + '/webvpn/'
 export function route(url: string) {

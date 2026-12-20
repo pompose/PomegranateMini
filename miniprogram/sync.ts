@@ -17,7 +17,7 @@ export function hideSync(page: SyncHost) {
   if (page.data.syncText) page.setData({ syncText: '', syncVisible: false })
 }
 
-export function showSync(page: SyncHost, millis: number, updating: boolean) {
+export function showSync(page: SyncHost, millis: number, updating: boolean, caption?: string) {
   const date = new Date(millis)
   if (!(millis > 0) || !Number.isFinite(date.getTime())) return hideSync(page)
   const old = stamps.get(page)
@@ -33,7 +33,7 @@ export function showSync(page: SyncHost, millis: number, updating: boolean) {
   }
   stamps.set(page, stamp)
   const day = date.getFullYear() + '年' + (date.getMonth() + 1) + '月' + date.getDate() + '日'
-  const syncText = '本地记录 · 上次同步 ' + day + ' ' + date.toTimeString().slice(0, 5) +
+  const syncText = caption || '本地记录 · 上次同步 ' + day + ' ' + date.toTimeString().slice(0, 5) +
     (updating ? ' · 正在更新' : '')
   // Start the minimum display time when the label can actually be seen.
   // A long first render must not use up the timeout before the enter frame.

@@ -9,6 +9,10 @@
   ],
   "subPackages": [
     {
+      "root": "pages/electricity",
+      "pages": ["electricity"]
+    },
+    {
       "root": "pages/feature",
       "pages": [
         "feature"

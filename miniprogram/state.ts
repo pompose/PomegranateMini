@@ -222,6 +222,7 @@ export async function sync(term = semester(), user = account()) {
 }
 export function open(title: string, term = semester()) {
   const page =
+    title === '用电查询' ? 'electricity' :
     title === '选课系统'
       ? 'enroll'
       : title === '培养方案'

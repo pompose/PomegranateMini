@@ -29,7 +29,7 @@ test('按目录统计主包和分包源码，提前发现超出 2 MiB 的风险'
 test('分包保留全部页面路径，主包和其他分包不能直接引入分包文件', () => {
   const routes = [...app.pages, ...packages.flatMap(p => p.pages.map(page => p.root + '/' + page))]
   assert.equal(app.pages[0], 'pages/index/index')
-  for (const page of ['index','feature','study','activity','program','enroll','web','github']) {
+  for (const page of ['index','electricity','feature','study','activity','program','enroll','web','github']) {
     const route = 'pages/' + page + '/' + page
     assert.equal(routes.filter(r => r === route).length, 1, route)
     for (const ext of ['.ts','.wxml','.json']) assert.ok(files.includes(route + ext), route + ext)

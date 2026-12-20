@@ -1,4 +1,3 @@
-import { clearCard } from './campus-card'
 import { disconnectVpn } from './campus-network'
 import { clearReport, clearSession } from './academic'
 import { disconnect } from './activity'
@@ -38,7 +37,6 @@ export function logoutAccount() {
     if (k.includes(':' + id + ':') || ['avatar:', 'nickname:', 'rules:'].some(p => k === p + id))
       wx.removeStorageSync(k)
   }
-  clearCard()
   disconnectVpn()
   clearSession()
   disconnect()
