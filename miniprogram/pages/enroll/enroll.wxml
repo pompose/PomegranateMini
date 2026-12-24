@@ -5,7 +5,7 @@
   <text class="grow barText" style="font-size:{{batch?batchTitleSize:22}}px">{{batch?'已选 '+pending.length+' 门':labels[title]||title}}</text>
   <block wx:if="{{batch}}">
    <view class="center labelLarge selectAll" style="color:{{primaryText}}" bindtap="all">{{allChecked?'取消全选':'全选'}}</view>
-   <view mark:ink="barButton:99" class="center barButton" style="opacity:{{pending.length?1:0.38}}" bindtap="review" aria-label="{{current===2?'退课':'选课'}}"><image class="barIcon" src="/assets/{{dark?'night/':''}}{{current===2?'DeleteOutline':'Check'}}.svg"/></view>
+   <view mark:ink="barButton:99" class="center barButton" style="opacity:{{pending.length?1:0.38}}" bindtap="review" aria-label="{{dropping?'退课':'选课'}}"><image class="barIcon" src="/assets/{{dark?'night/':''}}{{dropping?'DeleteOutline':'Check'}}.svg"/></view>
   </block>
   <block wx:else>
    <view wx:if="{{round&&(current===0||current===2)}}" mark:ink="barButton:99" class="center barButton" style="opacity:{{canBatch?1:0.38}}" bindtap="startBatch" aria-label="多选"><image class="barIcon" src="/assets/{{dark?'night/':''}}CourseChecklist.svg"/></view>
@@ -48,6 +48,15 @@
     <scroll-view show-scrollbar="{{false}}" enhanced bounces="{{false}}" wx:if="{{pane===1}}" scroll-x type="list" class="scrollStrip categoryStrip" scroll-with-animation scroll-into-view="{{category<3?'catStart':'cat'+category}}">
      <view class="stripInner courseCategories"><view id="catStart" class="edgeGap"/><view wx:for="{{categories}}" wx:key="*this" id="cat{{index}}" class="center chip categoryChip" mark:ink="categoryChip:8" bindtap="category" data-i="{{index}}" style="{{category===index?'color:'+onPrimary+';background:'+primaryText+';border-color:'+primaryText:''}}">{{item}}</view><view class="edgeGap"/></view>
     </scroll-view>
+    <block wx:if="{{pane===0&&!batch&&(pane!==current||listReady)}}">
+     <view class="row favoriteTools">
+      <view wx:for="{{favoriteLabels}}" wx:key="*this" class="center grow chip labelMedium" style="{{favoriteFilter===index?'color:'+onPrimary+';background:'+primaryText+';border-color:'+primaryText:''}}" data-i="{{index}}" bindtap="filterFavorites">{{item}} · {{favoriteCounts[index]}}</view>
+     </view>
+     <view class="row favoriteTools" wx:if="{{favoriteFilter!==2&&favoriteCounts[1]||favoriteFilter!==1&&favoriteCounts[2]}}">
+      <view wx:if="{{favoriteFilter!==2&&favoriteCounts[1]}}" class="center grow quick selectedChip labelLarge" data-i="1" bindtap="reviewFavorites">{{preference?'设置志愿':'全部选课'}} · {{favoriteCounts[1]}}</view>
+      <view wx:if="{{favoriteFilter!==1&&favoriteCounts[2]}}" class="center grow quick dropAction labelLarge" data-i="2" bindtap="reviewFavorites">全部退课 · {{favoriteCounts[2]}}</view>
+     </view>
+    </block>
     <text class="bodySmall muted activeFilters" wx:if="{{pane===1&&filterSummary}}">{{filterSummary}}</text>
     <template is="toolbarShadow"/>
     <template wx:if="{{pullVisible&&pane===current}}" is="pullIndicator" data="{{pullOffset,pullRunning,pullMoving,pullContainer,pullInk}}"/>
@@ -55,7 +64,7 @@
     <scroll-view wx:else bindscroll="scrollList" scroll-top="{{positions[pane]}}" scroll-with-animation show-scrollbar="{{false}}" class="grow" type="list" scroll-y="{{!pullMoving}}" data-pane="{{pane}}" bindscrolltolower="more" id="refresh{{pane}}" bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel" data-refresh="{{pane===current&&(pulling||(listReady&&pane!==3&&!loading&&!busy&&!batch&&!sheet&&!login))}}" enhanced bounces="{{false}}">
      <view wx:if="{{pane===current&&!error&&!(pane===0&&archived.length)&&!(pane===4?credits.length:list.length)}}" class="center enrollState bodyLarge muted">
       <pom-loading wx:if="{{loading&&!pulling}}" color="{{primaryText}}"/>
-      <text wx:elif="{{!loading}}">{{pane===4?'暂无学分配额信息':pane===5?(word?'没有匹配的记录':'暂无退课记录'):word?'没有匹配的课程':pane===0?'暂无收藏课程':pane===2?'暂无已选课程':'没有匹配的课程'}}</text>
+      <text wx:elif="{{!loading}}">{{pane===4?'暂无学分配额信息':pane===5?(word?'没有匹配的记录':'暂无退课记录'):word?'没有匹配的课程':pane===0?(favoriteFilter===1?'暂无待选课程':favoriteFilter===2?'暂无可退课程':'暂无收藏课程'):pane===2?'暂无已选课程':'没有匹配的课程'}}</text>
      </view>
      <view wx:elif="{{pane===4}}"><include src="credits.wxml"/></view>
      <view wx:elif="{{pane===5}}"><include src="logs.wxml"/></view>
@@ -69,7 +78,7 @@
    <text class="labelMedium" style="color:{{item.status?('var(--onSurfaceVariant)'):primaryText}}" wx:if="{{!item.canDrop&&(item.status||item.remaining>=0)}}">{{item.status==='已满'?'名额已满':item.status||'余 '+item.remaining+(item.capacity?' / '+item.capacity:'')}}</text></block></view>
          <view class="row flowing bodyMedium muted courseMeta"><text wx:if="{{pane===2&&item.code}}">{{item.code}}</text><text wx:if="{{item.teacher}}">{{item.teacher}}</text><text wx:if="{{item.schedule}}">{{item.shortSchedule||item.schedule}}</text><text wx:if="{{item.place&&item.place!=='&nbsp;'}}">{{item.place}}</text></view>
         </view>
-        <image wx:if="{{batch}}" class="icon check" style="opacity:{{(pane===2?!item.canDrop:item.status)?0.38:1}}" src="/assets/{{dark?'night/':''}}{{item.checked?'CheckBox':'CheckBoxOutlineBlank'}}Rounded.svg"/>
+        <image wx:if="{{batch}}" class="icon check" style="opacity:{{(dropping?!item.canDrop:item.status)?0.38:1}}" src="/assets/{{dark?'night/':''}}{{item.checked?'CheckBox':'CheckBoxOutlineBlank'}}Rounded.svg"/>
         <block wx:elif="{{!item.wrapActions}}"><view mark:ink="quick:99" wx:if="{{!batch&&(item.canDrop||pane<2&&!item.status)}}" class="center quick labelLarge {{item.canDrop?'dropAction':'selectedChip'}}" catchtap="quick" data-i="{{index}}">{{item.canDrop?'退课':preference?'提交志愿':'选课'}}</view></block>
        </view>
        <view wx:if="{{item.conflict}}" class="danger bodySmall">{{item.conflict}}</view>
@@ -78,7 +87,7 @@
  
       </view>
      </view>
-     <view wx:if="{{pane===0&&archived.length}}" class="courseStack">
+     <view wx:if="{{pane===0&&archived.length&&!batch}}" class="courseStack">
        <view class="labelLarge muted scopeTitle">历史收藏</view>
        <view wx:for="{{archived}}" wx:key="key" class="surface courseCard" data-i="{{index}}" bindtap="showArchive" mark:ink="courseCard:16">
          <view class="heading">{{item.course.title}}</view>
