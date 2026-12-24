@@ -59,7 +59,7 @@ export function request(
     serviceRequest({
       url: notice ? 'https://jwc.gdufe.edu.cn' + path : base + path,
       method: form ? 'POST' : 'GET',
-      responseType: image ? 'arraybuffer' : 'text',
+      responseType: image || path.startsWith('xsxk') ? 'arraybuffer' : 'text',
       dataType: '其他',
       timeout: 45000,
       data: form,
@@ -96,7 +96,9 @@ export function request(
           )
         }
         const html = String(r.data)
-        if ((!form || !form.PASSWORD) && /name=["']PASSWORD["']|LoginToXkLdap/i.test(html))
+        if ((!form || !form.PASSWORD) && (/name=["']PASSWORD["']/i.test(html) ||
+          (!path.startsWith('xsxk') && /LoginToXkLdap/i.test(html)) ||
+          /<form\b[^>]*LoginToXkLdap/i.test(html)))
           return reject(new Error('请重新登录教务系统'))
         resolve(html)
       },

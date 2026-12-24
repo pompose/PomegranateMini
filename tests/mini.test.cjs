@@ -487,8 +487,8 @@ test('选课批次、退课标识、已选课表跨行跨列', () => {
   const html = row([
     '2026-2027-1',
     '批次一',
-    '开始',
-    '结束',
+    '2026-12-20 08:00',
+    '2026-12-22 18:00',
     '',
     '',
     '<a href="index?jx0502zbid=one">进入</a>',
@@ -2153,4 +2153,15 @@ test('周视图与导出共享节次位置，隔节间距、行距和跨行叠�
   assert.equal(compactRoom('北二（BE2）402-1-实验室'),'北二\n402-1')
   assert.equal(compactRoom('一教A301'),'一教\nA301')
   assert.equal(compactRoom('自定义203'),'自定义203')
+})
+
+test('旧选课页兼容 GBK、额外参数和无链接的预告', () => {
+  const { courseText } = require('../miniprogram/course-text.ts')
+  assert.equal(courseText(Uint8Array.of(0xd1,0xa1,0xbf,0xce).buffer), '选课')
+  assert.equal(courseText(new TextEncoder().encode('100% 选课').buffer), '100% 选课')
+  const row = link => '<tr><td>2026-2027-1</td><td>第二轮</td><td>2026-12-21 09:00:30</td><td>2026-12-25 16:00</td><td></td><td></td><td>'+link+'</td></tr>'
+  const items = selection.rounds(row('待开放') + row('<a href="/jsxsd/xsxk/xsxk_index.do?jx0502zbid=a&amp;x=a%2Bb">进入</a>'))
+  assert.equal(items[0].id,'')
+  assert.equal(items[1].entry,'xsxk/xsxk_index.do?jx0502zbid=a&x=a%2Bb')
+  assert.throws(() => selection.rounds('系统繁忙'))
 })

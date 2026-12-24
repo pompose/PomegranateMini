@@ -25,10 +25,11 @@ export type Course = {
   conflict?: string
   closed?: boolean
   note?: string
+  term?: string
   selected?: boolean
   time?: string
 }
-export type Round = { id: string; term: string; name: string; start: string; end: string }
+export type Round = { id: string; term: string; name: string; start: string; end: string; entry?: string }
 export type Credit = {
   name: string
   selected: string
@@ -239,13 +240,29 @@ export function parseGrid(html: string) {
     .map((r) => [r[0].replace(/[,，、]/g, '-').replace('节', ''), ...r.slice(1, 8)])
 }
 export function rounds(html: string): Round[] {
-  return cells(html).flatMap((row) => {
-    const id = ((row[6] || '').match(/[?&]jx0502zbid=([^&"'\s]+)/i) || [])[1]
-    return id
-      ? [{ id, term: clean(row[0]), name: clean(row[1]), start: clean(row[2]), end: clean(row[3]) }]
-      : []
+  const items = cells(html).flatMap(row => {
+    const [term, name, start, end] = row.map(clean)
+    if (!/^\d{4}-\d{4}-[12]$/.test(term) || !start || !end || !(schoolTime(start) < schoolTime(end))) return []
+    const href = ((row[6] || '').match(/href\s*=\s*["']([^"']*[?&;]jx0502zbid=[^"']*)["']/i) || [])[1] || ''
+    const query = href.replace(/&amp;/g, '&').split('#')[0].split('?')[1] || ''
+    const ids = query.split('&').filter(v => v.startsWith('jx0502zbid='))
+    if (href && ids.length !== 1) return []
+    let id = ''
+    try { if (href) id = decodeURIComponent(ids[0].split('=')[1]) } catch { return [] }
+    if (href && !id) return []
+    const path = href.match(/(?:^|\/)(xsxk_index(?:\.do)?)\?/)
+    return [{ id, term, name, start, end, entry: path ? 'xsxk/' + path[1] + '?' + query : '' }]
   })
+  if (!items.length && (/jx0502zbid/i.test(html) ||
+    (!/id=["']?tbKxkc/i.test(html) && (html.match(/<td\b/gi) || []).length !== 1)))
+    throw Error('无法读取选课轮次，请刷新后重试')
+  return items
 }
+
+export function schoolTime(value: string) {
+  return Date.parse(value.replace(' ', 'T') + '+08:00')
+}
+
 export function selectedRows(html: string, drop = false): Course[] {
   return cells(html).flatMap((row, i) => {
     const r = row.map(clean)
@@ -295,11 +312,13 @@ export async function searchPage(category: number, word: string, f: typeof blank
   })
   const result = JSON.parse(html) as {
     aaData: Record<string, string>[]
-    iTotalDisplayRecords: number
+    iTotalDisplayRecords?: number
+    iTotalRecords?: number
   }
   const rows: Course[] = result.aaData.map((r) => ({
     id: r.jx0404id,
     code: r.kch,
+    term: r.xnxq01id,
     title: r.kcmc,
     teacher: r.skls || '',
     credits: +r.xf,
@@ -316,7 +335,8 @@ export async function searchPage(category: number, word: string, f: typeof blank
     conflict: r.ctsm,
     note: r.bj,
   }))
-  return { rows, more: rows.length > 0 && page * 30 + rows.length < result.iTotalDisplayRecords }
+  const count = Number(result.iTotalDisplayRecords == null ? result.iTotalRecords : result.iTotalDisplayRecords)
+  return { rows, more: rows.length > 0 && (!(count >= 0) ? rows.length === 30 : page * 30 + rows.length < count) }
 }
 export async function operate(c: Course, drop: boolean, priority: number) {
   if (!c.id || (!drop && !routes[c.category])) throw Error('无效课程')

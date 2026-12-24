@@ -1,3 +1,4 @@
+import { courseText } from './course-text'
 import { readEncrypted, writeEncrypted } from './secure-store'
 // Fixed service allowlist. Wire values follow WebVpnUrlRouter for sec.gdufe.edu.cn:443.
 const codes: Record<string,string> = {
@@ -179,6 +180,8 @@ export function serviceRequest(o: WechatMiniprogram.RequestOption, user?: string
         if (version !== revision || proxy !== proxyFor(service)) return fail('连接已切换，请重试')
         if (isolated && r.statusCode >= 300 && r.statusCode < 400)
           return fail('登录状态已改变，请核实操作结果')
+        if (/\/jsxsd\/xsxk/.test(o.url) && r.data instanceof ArrayBuffer)
+          r = {...r, data: courseText(r.data)}
         if (jar) {
           if (typeof r.data === 'string' && /rump_frontend\/login|id=["']pwdFromId["']/.test(r.data)) {
             disconnectVpn()

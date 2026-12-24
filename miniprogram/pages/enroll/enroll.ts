@@ -75,7 +75,7 @@ const mock = catalog()
 function archivedFavorites(identity: string, active: string) {
   const prefix = 'favorites:' + identity + ':'
   const keys = wx.getStorageInfoSync ? wx.getStorageInfoSync().keys : []
-  return keys.filter(k => k.startsWith(prefix) && k !== 'favorites:' + active).sort().reverse()
+  return keys.filter(k => k.startsWith(prefix) && k !== 'favorites:' + active && !k.startsWith('favorites:' + active + ':')).sort().reverse()
     .flatMap(k => {
       const scope = k.slice('favorites:'.length)
       const term = k.slice(prefix.length).split(':')[0]
@@ -159,6 +159,7 @@ Page({
   identity: '',
   term: '',
   storage: '',
+  favoriteKey: '',
   submitted: {} as Record<string, number>,
   source: [] as Course[],
   selected: [] as Course[],
@@ -252,8 +253,19 @@ Page({
     this.source = []
     this.selected = []
     this.history = []
+    this.favorites = []
+    this.reviewSource = null
+    this.submitted = {}
+    this.saved = null
     this.setData({
       archived: [],
+      cellDetails: [],
+      cellIndex: 0,
+      preference: false,
+      ranks: [],
+      canBatch: false,
+      allChecked: false,
+      hasMore: false,
       ...bar(),
       queries: ['', '', '', '', '', ''],
       word: '',
@@ -289,10 +301,10 @@ Page({
               end: y + 1 + '-12-31 23:59',
             },
           ]
-        : rounds(await request('xsxk/xklc_list'))
+        : rounds(await request('xsxk/xklc_list?a=1&b=2'))
       if (id !== this.version) return
       this.setData({ rounds: items, loading: false })
-      if (items.length === 1) await this.enter(items[0])
+      if (items.length === 1 && items[0].id) await this.enter(items[0])
     } catch (e) {
       if (id === this.version) this.fail(e)
     }
@@ -302,21 +314,41 @@ Page({
     this.setData({ error, loading: false, login: error.includes('登录') })
   },
   chooseRound(e: Tap) {
-    this.enter(this.data.rounds[+e.currentTarget.dataset.i])
+    const round = this.data.rounds[+e.currentTarget.dataset.i]
+    if (round.id) this.enter(round)
   },
   async enter(round: Round) {
     const id = ++this.version
     this.setData({ loading: true, error: '' })
     try {
       if (!demo()) {
-        const html = await request('xsxk/xsxk_index?jx0502zbid=' + encodeURIComponent(round.id))
+        const html = await request(round.entry || 'xsxk/xsxk_index?jx0502zbid=' + encodeURIComponent(round.id))
         if (id !== this.version) return
         if (/当前未开放选课|选课操作失败/.test(html)) throw Error(clean(html).slice(0, 120))
       }
       this.storage = this.identity + ':' + round.term + ':' + round.id
-      this.history = archivedFavorites(this.identity, this.storage)
+      this.favoriteKey = this.identity + ':' + round.term
+      this.history = archivedFavorites(this.identity, this.favoriteKey)
       this.submitted = wx.getStorageSync('priorities:' + this.storage) || {}
-      this.favorites = wx.getStorageSync('favorites:' + this.storage) || (demo() ? mock.slice(1, 3) : [])
+      const key = 'favorites:' + this.favoriteKey
+      const stored: Course[] = wx.getStorageSync(key)
+      const keys = wx.getStorageInfoSync ? wx.getStorageInfoSync().keys : []
+      const legacy = keys.filter(k => k.startsWith(key + ':'))
+      const currentKey = 'favorites:' + this.storage
+      legacy.sort((a, b) => Number(b === currentKey) - Number(a === currentKey))
+      const merged = [...(stored || []), ...legacy.flatMap(k => {
+        const courses: Course[] = wx.getStorageSync(k)
+        return Array.isArray(courses) ? courses.filter(c => !c.term || c.term === round.term).map(c => ({ ...c, selected: false })) : []
+      })]
+      this.favorites = !stored && !legacy.length && demo() ? mock.slice(1, 3) :
+        merged.filter((c, i) => merged.findIndex(v => v.id === c.id && v.category === c.category) === i)
+      if (legacy.length) {
+        wx.setStorageSync(key, this.favorites)
+        legacy.forEach(k => {
+          wx.removeStorageSync(k)
+          wx.removeStorageSync('favoriteRound:' + k.slice('favorites:'.length))
+        })
+      }
       this.saved = demo() ? wx.getStorageSync('enrollment:' + this.storage) || initial(mock) : null
       this.setData({ round, preference: !!wx.getStorageSync('preference:' + this.storage) })
       await this.load()
@@ -403,6 +435,19 @@ Page({
         if (current === 5) rows = selectedRows(await request('xsxkjg/getTkrzList'), true)
       }
       if (id !== this.version) return
+      const round = this.data.round
+      // Same-semester favorites keep their IDs. Reuse normal search results without extra requests.
+      if (!saved && current === 1 && this.identity === owner() && this.favorites.length) {
+        const fresh = new Map(rows.filter(c => !c.term || c.term === round.term).map(c => [c.id, c]))
+        const next = this.favorites.map(c => {
+          const match = fresh.get(c.id)
+          return match && match.category === c.category && match.code === c.code ? match : c
+        })
+        if (next.some((c, i) => c !== this.favorites[i])) {
+          wx.setStorageSync('favorites:' + this.favoriteKey, next)
+          this.favorites = next
+        }
+      }
       if ((saved || (current <= 2 && !append)) && this.identity === owner()) {
         const meetings = selectionLessons(this.selected)
         if (meetings.length || saved)
@@ -440,8 +485,8 @@ Page({
   },
   displayRows(source: Course[], current: number, word: string) {
     const { filters, pending } = this.data
-    const ids = new Set(this.selected.map((c) => c.id)),
-      stars = new Set(this.favorites.map((c) => c.id)),
+    const ids = new Set(this.selected.map(c => c.id).filter(Boolean)),
+      stars = new Set(this.favorites.map(c => c.category + ':' + c.id)),
       chosen = new Set(pending.map((c) => c.id))
     const compact = prefs().compact
     const rules = activeRules(owner())
@@ -475,7 +520,7 @@ Page({
               ? undefined
               : Math.max(0, c.remaining - (demo() && selected ? 1 : 0)),
           status: selected ? '已选' : priority ? '已提交第' + priority + '志愿' : blocked(c),
-          star: stars.has(c.id),
+          star: stars.has(c.category + ':' + c.id),
           checked: chosen.has(c.id),
         }
       })
@@ -684,11 +729,10 @@ Page({
   toggleFavorite(c: Display) {
     if (!c || c.archive || this.data.busy || this.identity !== owner()) return
     const favorites = c.star
-      ? this.favorites.filter((v) => v.id !== c.id)
-      : [...this.favorites, this.source.find((v) => v.id === c.id)!]
+      ? this.favorites.filter(v => v.id !== c.id || v.category !== c.category)
+      : [...this.favorites, this.source.find(v => v.id === c.id && v.category === c.category)!]
     try {
-      wx.setStorageSync('favoriteRound:' + this.storage, this.data.round)
-      wx.setStorageSync('favorites:' + this.storage, favorites)
+      wx.setStorageSync('favorites:' + this.favoriteKey, favorites)
     } catch {
       toast('收藏失败，请重试。')
       return
@@ -700,10 +744,10 @@ Page({
   starDetail() {
     const c = this.data.detail
     if (!c || c.archive || this.data.current > 1) return
-    const i = this.data.list.findIndex((v) => v.id === c.id)
+    const i = this.data.list.findIndex(v => v.id === c.id && v.category === c.category)
     if (i < 0) return
     this.toggleFavorite(this.data.list[i])
-    if (this.favorites.some(f => f.id === c.id) === c.star) return
+    if (this.favorites.some(f => f.id === c.id && f.category === c.category) === c.star) return
     if (this.data.current === 0 && c.star) return this.close()
     this.setData({ detail: { ...c, star: !c.star } })
   },

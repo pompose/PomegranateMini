@@ -24,7 +24,7 @@
  <view wx:if="{{error||result}}" class="statusText bodyMedium">{{error||result}}<text wx:if="{{login}}" bindtap="login" style="color:{{primaryText}}">　登录</text></view>
  <scroll-view show-scrollbar="{{false}}" wx:if="{{!round}}" type="list" scroll-y class="grow" enhanced bounces="{{false}}">
   <view wx:if="{{!round}}" class="roundStack">
-   <view mark:ink="recordCard:16" class="surface recordCard" wx:for="{{rounds}}" wx:key="id" data-i="{{index}}" bindtap="chooseRound">
+   <view mark:ink="recordCard:16" class="surface recordCard" wx:for="{{rounds}}" wx:key="index" data-i="{{index}}" bindtap="chooseRound">
     <view class="heading">{{item.name}}</view><text class="muted bodyMedium">{{item.start}} 至 {{item.end}}</text>
    </view>
    <view class="empty" wx:if="{{!loading&&!error&&!rounds.length}}">暂无开放的选课批次</view>
@@ -59,7 +59,7 @@
      <view wx:elif="{{pane===4}}"><include src="credits.wxml"/></view>
      <view wx:elif="{{pane===5}}"><include src="logs.wxml"/></view>
      <view wx:else class="courseStack">
-      <view wx:if="{{pane===0&&(pane===current?list.length:previews[0].length)}}" class="bodyMedium muted scopeTitle">{{round.term}} · 当前轮次收藏</view>
+      <view wx:if="{{pane===0&&(pane===current?list.length:previews[0].length)}}" class="bodyMedium muted scopeTitle">{{round.term}} · 本学期收藏</view>
       <view mark:ink="courseCard:16" class="surface courseCard {{item.star?'favCard':''}} {{batch&&item.checked?'queuedCard':''}}" wx:for="{{pane===current&&(!loading||list.length)?list:previews[pane]}}" wx:key="id" data-i="{{index}}" bindtap="choose" bindlongpress="begin" hover-class="coursePressed" hover-start-time="0" hover-stay-time="80">
        <view wx:if="{{item.star}}" class="favoriteCorner"><image src="/assets/{{dark?'night/':''}}CourseStar.svg" class="tinyStar"/></view>
        <view class="row">
