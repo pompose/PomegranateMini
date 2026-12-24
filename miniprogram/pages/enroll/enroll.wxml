@@ -40,8 +40,9 @@
     <view wx:if="{{pane<=2||pane===5}}" class="enrollDivider"/>
     <view wx:if="{{pane<=2||pane===5}}" class="row courseQuery {{pane===1?'querySelect':''}}">
      <view class="row searchBox grow {{focusedInput==='f3'?'fieldActive':''}}">
-     <image class="icon" src="/assets/{{dark?'night/':''}}Search.svg"/>
-     <input bindfocus="focusField" bindblur="blurField" data-focus="{{'f3'}}" class="grow" value="{{queries[pane]}}" placeholder="{{pane===0?'搜索收藏的课程、教师或编号':pane===2?'搜索已选课程、教师或编号':pane===5?'搜索课程名称或教师':'搜索课程或教师'}}" bindinput="type" bindconfirm="search" confirm-type="search"/>
+     <view wx:if="{{pane===1&&category>=2}}" class="center labelLarge searchMode" style="color:{{primaryText}}" bindtap="switchSearch" aria-label="切换课程或教师搜索">{{byTeacher?'教师':'课程'}} ⇄</view>
+     <image wx:else class="icon" src="/assets/{{dark?'night/':''}}Search.svg"/>
+     <input bindfocus="focusField" bindblur="blurField" data-focus="{{'f3'}}" class="grow" value="{{queries[pane]}}" placeholder="{{pane===0?'搜索收藏':pane===2?'搜索已选课程':pane===5?'搜索课程名称或教师':category<2?'搜索课程、教师或编号':byTeacher?'教师姓名':'课程名称'}}" bindinput="type" bindconfirm="search" confirm-type="search"/>
      <image wx:if="{{pane===current&&word}}" class="icon hit" src="/assets/{{dark?'night/':''}}Close.svg" bindtap="reset"/>
      </view>
      <view mark:ink="filterLaunch:8" wx:if="{{pane===1&&category>=2}}" class="center filterLaunch" bindtap="filter" aria-label="筛选课程"><image class="icon" src="/assets/{{dark?'night/':''}}TuneRounded.svg"/></view>
@@ -63,15 +64,15 @@
     <template wx:if="{{pullVisible&&pane===current}}" is="pullIndicator" data="{{pullOffset,pullRunning,pullMoving,pullContainer,pullInk}}"/>
     <view wx:if="{{pane===3}}" class="grow"><include src="timetable.wxml"/></view>
     <scroll-view wx:else bindscroll="scrollList" scroll-top="{{positions[pane]}}" scroll-with-animation show-scrollbar="{{false}}" class="grow" type="list" scroll-y="{{!pullMoving}}" data-pane="{{pane}}" bindscrolltolower="more" id="refresh{{pane}}" bindtouchstart="pullStart" bindtouchmove="pullMove" bindtouchend="pullEnd" bindtouchcancel="pullCancel" data-refresh="{{pane===current&&(pulling||(listReady&&pane!==3&&!loading&&!busy&&!batch&&!sheet&&!login))}}" enhanced bounces="{{false}}">
-     <view wx:if="{{pane===current&&!error&&!(pane===0&&archived.length)&&!(pane===4?credits.length:list.length)}}" class="center enrollState bodyLarge muted">
+     <view wx:if="{{pane===current&&!error&&!(pane===0&&archived.length)&&!(pane===4?credits.length:list.length)}}" class="center enrollState bodyLarge muted {{pane===1&&hasMore?'partialSearch':''}}">
       <pom-loading wx:if="{{loading&&!pulling}}" color="{{primaryText}}"/>
-      <text wx:elif="{{!loading}}">{{pane===4?'暂无学分配额信息':pane===5?(word?'没有匹配的记录':'暂无退课记录'):word?'没有匹配的课程':pane===0?(favoriteFilter===1?'暂无待选课程':favoriteFilter===2?'暂无可退课程':'暂无收藏课程'):pane===2?'暂无已选课程':'没有匹配的课程'}}</text>
+      <text wx:elif="{{!loading}}">{{pane===4?'暂无学分配额信息':pane===5?(word?'没有匹配的记录':'暂无退课记录'):word?(pane===1&&hasMore?'已加载的课程中暂无匹配':'没有匹配的课程'):pane===0?(favoriteFilter===1?'暂无待选课程':favoriteFilter===2?'暂无可退课程':'暂无收藏课程'):pane===2?'暂无已选课程':'没有匹配的课程'}}</text>
      </view>
      <view wx:elif="{{pane===4}}"><include src="credits.wxml"/></view>
      <view wx:elif="{{pane===5}}"><include src="logs.wxml"/></view>
      <view wx:else class="courseStack">
       <view wx:if="{{pane===0&&(pane===current?list.length:previews[0].length)}}" class="bodyMedium muted scopeTitle">{{round.term}} · 本学期收藏</view>
-      <view mark:ink="courseCard:16" class="surface courseCard {{item.star?'favCard':''}} {{batch&&item.checked?'queuedCard':''}}" wx:for="{{pane===current&&(!loading||list.length)?list:previews[pane]}}" wx:key="cardKey" data-i="{{index}}" bindtap="choose" bindlongpress="begin" hover-class="coursePressed" hover-start-time="0" hover-stay-time="80">
+      <view mark:ink="courseCard:16" class="surface courseCard {{item.star?'favCard':''}} {{batch&&item.checked?'queuedCard':''}}" wx:for="{{pane===current?list:previews[pane]}}" wx:key="cardKey" data-i="{{index}}" bindtap="choose" bindlongpress="begin" hover-class="coursePressed" hover-start-time="0" hover-stay-time="80">
        <view wx:if="{{item.star}}" class="favoriteCorner"><image src="/assets/{{dark?'night/':''}}CourseStar.svg" class="tinyStar"/></view>
        <view class="row">
         <view class="grow">
@@ -96,7 +97,7 @@
          <view class="labelMedium muted courseMeta">{{item.status}}</view>
        </view>
      </view>
-     <view wx:if="{{pane===current&&pane===1&&list.length&&!pulling&&(loading||hasMore)}}" class="statusText bodyMedium" bindtap="more"><block wx:if="{{loading}}"><pom-loading size="{{24}}" color="{{primaryText}}"/></block><text wx:else>加载更多</text></view>
+     <view wx:if="{{pane===current&&pane===1&&!pulling&&(loading&&list.length||hasMore)}}" class="center statusText bodyMedium moreCourses" style="color:{{primaryText}}" bindtap="more"><block wx:if="{{loading}}"><pom-loading size="{{24}}" color="{{primaryText}}"/></block><text wx:else>{{!list.length&&word?'继续查找':'加载更多'}}</text></view>
      <view wx:if="{{pane!==current&&((pane===current-1)||(pane===current+1))&&(pane===3?!previewSchedule.length:pane===4?!previewCredits.length:!previews[pane])}}" class="center statusText"><pom-loading size="{{24}}" color="{{primaryText}}"/></view>
      <template wx:if="{{pane===4?credits.length:pane===0&&archived.length||list.length}}" is="listInset" data="{{bottom}}"/>
     </scroll-view>

@@ -42,7 +42,7 @@
    <block wx:elif="{{sheet==='筛选课程'}}">
     <view class="row fieldBox filterField {{focusedInput==='f4'?'fieldActive':''}}">
      <image class="icon" src="/assets/{{dark?'night/':''}}Search.svg"/>
-     <input mark:control="true" class="grow" bindfocus="focusField" bindblur="blurField" data-focus="f4" placeholder="输入教师姓名或课程名称" value="{{draft.teacher}}" bindinput="teacher"/>
+     <input mark:control="true" class="grow" bindfocus="focusField" bindblur="blurField" data-focus="f4" placeholder="{{byTeacher?'同时筛选课程名称':'同时筛选教师姓名'}}" value="{{draft.teacher}}" bindinput="teacher"/>
      <image wx:if="{{draft.teacher}}" class="icon hit" catchtap="clearTeacher" aria-label="清除搜索" src="/assets/{{dark?'night/':''}}Close.svg"/>
     </view>
     <view wx:if="{{category===2}}" class="filterGroup">

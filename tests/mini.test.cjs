@@ -2198,6 +2198,15 @@ test('按北京时间倒计时，已到点但入口延迟发布时继续检查�
   assert.equal(selection.remainingTime(3600001),'01:00:01')
 })
 
+test('本地搜索允许跨字段多词匹配，单词内部按顺序匹配', () => {
+  const c = {...selection.catalog()[0],code:'ABC123',room:'博学楼405'}
+  assert.ok(selection.matches(c,'摄达 李溪 ac3 博5'))
+  assert.ok(!selection.matches(c,'达摄'))
+  assert.ok(!selection.matches(c,'达李'))
+  assert.deepEqual(selection.searchTerms(' 林 ',' 数学 ',true),{course:'数学',teacher:'林'})
+  assert.deepEqual(selection.searchTerms(' 数学 ',' 林 ',false),{course:'数学',teacher:'林'})
+})
+
 test('同名教学班按星期和节次区分，重复行不丢失详情，同格重名仍只读', () => {
   const a = {title:'数学',room:'101',schedule:'周三1-2',id:'a'}
   const b = {...a,id:'b',schedule:'周五3-4'}

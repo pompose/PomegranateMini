@@ -545,6 +545,7 @@ async function verifySecondaryFlows() {
   api.operate = originalOperate
   enroll.onUnload()
   await verifyOpening()
+  await verifyCourseSearch()
   const calendar = pageFor('study')
   storage.set('dates:demo:' + old,{})
   storage.set('dates:demo:' + term,{})
@@ -1849,5 +1850,58 @@ async function verifyOpening() {
     academic.request = previousRequest
     storage.set('demo',true)
     storage.delete('account')
+  }
+}
+
+async function verifyCourseSearch() {
+  const academic = require('../miniprogram/academic.ts')
+  const previous = academic.request
+  const page = pageFor('enroll')
+  const calls = []
+  try {
+    storage.set('demo', false)
+    storage.set('account', 'fixture')
+    page.identity = 'user-fixture'
+    page.setData({ round:{id:'r',term:'T',end:'2099-01-01 00:00'}, category:0, word:'高数' })
+    academic.request = async (path, form) => {
+      if (path.includes('comeXkjglb')) return '<tr>' + '<th>标题</th>'.repeat(8) + '</tr>'
+      calls.push(path)
+      const start = Number(form.iDisplayStart)
+      const row = {jx0404id:String(start), kcmc:start === 60 ? '高等数学' : '英语', kch:'a', sfkfxk:1, xf:2}
+      return JSON.stringify({aaData:[row],iTotalDisplayRecords:61})
+    }
+    await page.load()
+    assert.ok(render('enroll',page).includes('继续查找'))
+    assert.ok(JSON.stringify(context.$gwx('./pages/enroll/enroll.wxml')(page.data)).includes('partialSearch'))
+    await page.load(true)
+    assert.equal(page.data.list[0].title,'高等数学')
+    page.type({detail:{value:'英语'}})
+    assert.equal(page.data.list.length,0)
+    assert.equal(page.data.hasMore,false)
+    page.search()
+    await settle()
+    assert.equal(page.data.list.length,2)
+    assert.equal(calls.length,3)
+    page.setData({category:2, word:'李', filters:{...page.data.filters,teacher:'旧条件'}})
+    page.switchSearch()
+    await settle()
+    assert.match(calls[3],/kcxx=&skls=%25E6%259D%258E&/)
+    assert.equal(page.data.list.length,1)
+    assert.ok(render('enroll',page).includes('教师 ⇄'))
+    const originalSearch = academic.request
+    academic.request = path => originalSearch(path,{iDisplayStart:'0'})
+    await page.load(true)
+    assert.equal(page.data.hasMore,false)
+    page.setData({category:1,word:'不存在'})
+    await page.load()
+    assert.equal(page.data.hasMore,true)
+    await page.load(true)
+    assert.equal(page.data.hasMore,false)
+  } finally {
+    page.onUnload()
+    academic.request = previous
+    storage.set('demo', true)
+    storage.delete('account')
+    storage.delete('selectedLessons:user-fixture:T')
   }
 }

@@ -137,11 +137,28 @@ export function change(saved: Saved, c: Course, drop: boolean): Saved {
   if (saved.ids.includes(c.id) || blocked(c)) throw Error(blocked(c) || '已选过这门课程')
   return { ...saved, ids: [...saved.ids, c.id] }
 }
+export function fuzzy(word: string, fields: (string | undefined)[]) {
+  return word.toLowerCase().trim().split(/\s+/).filter(Boolean).every(term =>
+    fields.some(field => {
+      if (!field) return false
+      let i = 0
+      for (const ch of field.toLowerCase()) {
+        if (ch === term[i]) i++
+        if (i === term.length) return true
+      }
+      return false
+    }))
+}
+
+export function searchTerms(word: string, secondary: string, byTeacher: boolean) {
+  return byTeacher ? { course: secondary.trim(), teacher: word.trim() }
+    : { course: word.trim(), teacher: secondary.trim() }
+}
+
 export function matches(c: Course, word: string, f = blank) {
-  const text = (c.title + ' ' + c.teacher + ' ' + c.code).toLowerCase()
   return (
-    text.includes(word.trim().toLowerCase()) &&
-    text.includes(f.teacher.trim().toLowerCase()) &&
+    fuzzy(word, [c.title, c.teacher, c.code, c.room, c.department, c.note, c.time]) &&
+    fuzzy(f.teacher, [c.teacher]) &&
     (!f.day || c.schedule.includes('星期' + weekdays[f.day - 1])) &&
     (!f.section || c.schedule.includes(' ' + periods[f.section] + '节')) &&
     (!f.campus || f.campus === c.campus) &&

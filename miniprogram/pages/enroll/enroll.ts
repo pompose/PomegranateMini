@@ -44,6 +44,8 @@ import {
   blocked,
   change,
   matches,
+  fuzzy,
+  searchTerms,
   credits,
   timetable,
   parseGrid,
@@ -123,6 +125,7 @@ Page({
     current: 1,
     categories,
     category: 2,
+    byTeacher: false,
     word: '',
     weekdays,
     days: ['全部星期', ...weekdays.map((d) => '星期' + d)],
@@ -181,6 +184,8 @@ Page({
   history: [] as ReturnType<typeof archivedFavorites>,
   saved: null as Saved | null,
   page: 0,
+  localPages: {} as Record<number, { rows: Course[]; more: boolean }[]>,
+  lastSearch: '',
   onLoad(options) {
     this.term = options.term || semester()
     this.start()
@@ -278,6 +283,8 @@ Page({
     this.openingAt = this.retries = this.earlyCheck = 0
     clearTimeout(this.searchTimer)
     const id = ++this.version
+    this.localPages = {}
+    this.lastSearch = ''
     this.identity = owner()
     this.source = []
     this.selected = []
@@ -288,6 +295,10 @@ Page({
     this.saved = null
     this.setData({
       archived: [],
+      filters: blank,
+      draft: blank,
+      filterSummary: '',
+      byTeacher: false,
       favoriteFilter: 0,
       favoriteCounts: [0, 0, 0],
       dropping: this.data.current === 2,
@@ -456,6 +467,7 @@ Page({
       this.setData({ sheet: label })
       return this.openPanel()
     }
+    this.localPages = {}
     this.load()
   },
   tab(e: Tap) {
@@ -478,15 +490,19 @@ Page({
     const { round, listReady, current, loading, busy, batch, sheet, login } = this.data
     if (!round || !listReady || current === 3 || loading || busy || batch || sheet || login) return
     if (this.identity !== owner()) return
+    this.localPages = {}
     await this.load(false, true)
   },
   async load(append = false, pulling = false) {
     if (!this.data.round || this.data.busy) return
     if (!this.saved && schoolTime(this.data.round.end) <= Date.now()) return this.start()
     clearTimeout(this.searchTimer)
-    const id = ++this.version,
-      { current, category, word, filters } = this.data,
-      page = append ? this.page + 1 : 0
+    const id = ++this.version
+    const { current, category, word, filters, byTeacher } = this.data
+    const terms = searchTerms(word, filters.teacher, byTeacher)
+    const cached = this.localPages[category] || []
+    let page = append ? this.page + 1 : 0
+    if (current === 1) this.lastSearch = JSON.stringify([category, terms, filters])
     this.setData({ loading: true, pulling, error: '', login: false, hasMore: false })
     if (!append && !pulling) {
       this.source = []
@@ -505,15 +521,36 @@ Page({
         if (current === 4) limits = credits(this.selected)
         if (current === 5) rows = saved.logs
       } else {
-        if (current <= 3 && !append) {
+        if (current <= 3 && !append && !(current === 1 && category < 2 && cached.length)) {
           const selected = selectedRows(await request('xsxkjg/comeXkjglb'))
           if (id !== this.version) return
           this.selected = selected
         }
         if (current === 1) {
-          const result = await searchPage(category, word, filters, page)
-          rows = result.rows
-          hasMore = result.more
+          if (category >= 2) {
+            const result = await searchPage(category, terms.course, { ...filters, teacher: terms.teacher }, page)
+            rows = result.rows
+            hasMore = result.more && (!append || rows.some(c => !this.source.some(old => old.id === c.id)))
+          } else {
+            const limit = append && word.trim() ? 3 : 1
+            if (!append && cached.length) page = cached.length - 1
+            for (let n = 0; n < limit; n++, page++) {
+              const result = cached[page] || await searchPage(category, '', blank, page)
+              if (id !== this.version) return
+              if (page && result.rows.length && result.rows.every(c =>
+                cached[page - 1].rows.some(previous => previous.id === c.id))) {
+                page--
+                cached[page].more = false
+                hasMore = false
+                break
+              }
+              cached[page] = result
+              this.localPages[category] = cached
+              hasMore = result.more
+              if (!hasMore || result.rows.some(c => matches(c, word)) || n === limit - 1) break
+            }
+            rows = cached.flatMap(result => result.rows)
+          }
         }
         if (current === 3) {
           const grid = await request('xsxkjg/xsxkkb').then(parseGrid).catch(() => [])
@@ -550,9 +587,10 @@ Page({
           ? this.favorites
           : current === 2
             ? this.selected
-            : append
+            : append && category >= 2
               ? this.source.concat(rows)
               : rows
+      if (current === 1) this.source = [...new Map(this.source.map(c => [c.id, c])).values()]
       if (scheduleRows.every((row) => row.slice(1).every((v) => !v))) scheduleRows = []
       this.setData({ listReady: true, scheduleRows, credits: limits, hasMore, loading: false })
       this.apply()
@@ -579,7 +617,12 @@ Page({
     const compact = prefs().compact
     const rules = activeRules(owner())
     return source
-      .filter((c) => matches(c, word, current === 1 && demo() ? filters : blank))
+      .filter(c => {
+        if (current !== 1 || this.data.category < 2) return matches(c, word)
+        if (!this.saved) return true // The server already filtered this page.
+        const terms = searchTerms(word, filters.teacher, this.data.byTeacher)
+        return fuzzy(terms.course, [c.title, c.code]) && matches(c, '', { ...filters, teacher: terms.teacher })
+      })
       .map((c, index, rows) => {
         const [date, clock] = (c.time || '').split(/[T ]+/)
         const selected = current === 2 || ids.has(c.id) || (current === 1 && !!c.selected)
@@ -709,12 +752,28 @@ Page({
     this.toTop()
     clearTimeout(this.searchTimer)
     if (this.data.current === 1 && !demo()) {
+      // Do not append or act on the previous query during the debounce window.
+      this.version++
+      this.lastSearch = ''
+      this.source = []
+      this.setData({ list: [], listReady: false, hasMore: false, loading: true, error: '' })
       this.searchTimer = setTimeout(() => this.search(), 400)
     } else this.apply()
   },
+  switchSearch() {
+    if (this.data.busy || this.data.current !== 1 || this.data.category < 2) return
+    this.setData({ byTeacher: !this.data.byTeacher })
+    this.updateFilters({ ...this.data.filters, teacher: '' })
+    this.toTop()
+    this.search()
+  },
   search() {
-    if (this.data.current === 1 && !demo()) this.load()
-    else this.apply()
+    clearTimeout(this.searchTimer)
+    const { current, word, category, filters, byTeacher, error } = this.data
+    if (current !== 1 || demo()) return this.apply()
+    const terms = searchTerms(word, filters.teacher, byTeacher)
+    if (!error && this.lastSearch === JSON.stringify([category, terms, filters])) return
+    this.load()
   },
   reset() {
     this.setData({ word: '', ['queries[' + this.data.current + ']']: '' })
@@ -782,7 +841,7 @@ Page({
   },
   updateFilters(f: typeof blank) {
     const summary = [
-      f.teacher,
+      f.teacher && (this.data.byTeacher ? '课程 · ' : '教师 · ') + f.teacher,
       f.day && this.data.days[f.day],
       f.section && periods[f.section] + ' 节',
       f.campus && this.data.campuses[f.campus],
@@ -1028,6 +1087,7 @@ Page({
     })
     this.close()
     this.cancel()
+    this.localPages = {}
     await this.load()
   },
 })

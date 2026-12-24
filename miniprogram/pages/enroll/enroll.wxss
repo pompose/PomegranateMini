@@ -199,7 +199,15 @@
 .roundStack { text-align: center; margin-top: 18vh; line-height: 1.8; }
 .openingClock { font-size: 38px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
+.searchMode { height: 40px; padding-right: 8px; flex-shrink: 0; }
+
 .batchReport { max-height: 18vh; flex-shrink: 0; text-align: center; }
 .batchReport text { display: block; padding: 8px 16px; white-space: pre-line; overflow-wrap: anywhere; }
 .confirmBox .removalCard { overflow-wrap: anywhere; }
 .confirmBox .panelButtons .pillAction { padding: 0 12px; }
+
+.enrollState.partialSearch { height: auto; padding: 36px 16px 0; }
+.courseQuery .searchBox input { margin: 0 4px; }
+.courseQuery .searchMode { padding-right: 6px; }
+.courseQuery .hit { padding: 8px 0 8px 6px; }
+.moreCourses { min-height: 44px; margin-top: 4px; font-weight: 500; }
