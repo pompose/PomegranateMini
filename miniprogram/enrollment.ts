@@ -181,25 +181,80 @@ export function credits(selected: Course[]) {
       return credit(name, String(total), String([60, 42, 24, 12, 18, 16, 10, 8, 10, 8][i]))
     })
 }
-export function timetable(selected: Course[]) {
-  return periods.slice(1).map((p) => [
-    p,
-    ...weekdays.map((d) =>
-      selected
-        .filter((c) => c.schedule.includes('星期' + d + ' ' + p + '节'))
-        .map((c) => c.title + '\n' + c.room)
-        .join('\n\n'),
-    ),
-  ])
+function sections(label: string) {
+  const numbers = (label.match(/\d+/g) || []).map(Number)
+  if (numbers.some((n, i) => n < 1 || n > 12 || (i && numbers[i - 1] >= n))) return []
+  return label.split(/[,，、]/).flatMap(part => {
+    const ns = (part.match(/\d+/g) || []).map(Number)
+    return ns.length === 2 ? Array.from({ length: ns[1] - ns[0] + 1 }, (_, i) => ns[0] + i) : ns
+  })
+}
+
+function roomsFor(room: string) {
+  return (room || '').split(/[\n\r;；,，、]+/).map(v => v.trim()).filter(Boolean).flatMap(line => {
+    const words = line.split(/\s+/)
+    return words.every(word => /\d/.test(word)) ? words : [line]
+  })
+}
+
+export function roomSummary(room: string) {
+  return [...new Set(roomsFor(room))].join('\n')
+}
+
+function meetings(c: Course) {
+  const times = [...c.schedule.matchAll(/(?:星期|周)([一二三四五六日天])\s*第?\s*[\[【]?\s*(\d{1,2}(?:\s*[-~－—–,，、]\s*\d{1,2})*)\s*[\]】]?\s*节?/g)]
+  const places = roomsFor(c.room)
+  let offset = 0
+  return times.flatMap((m, i) => {
+    const weeks = c.schedule.slice(offset, m.index).replace(/^[\s;；,，]+|[\s;；,，]+$/g, '')
+    offset = m.index! + m[0].length
+    const slots = sections(m[2])
+    return !slots.length ? [] : [{
+      title: c.title, teacher: c.teacher, day: '一二三四五六日'.indexOf(m[1].replace('天','日')),
+      weeks: weeks.includes('周') ? weeks : '', sections: slots,
+      room: places.length === times.length ? places[i] : roomSummary(c.room),
+    }]
+  })
+}
+
+function uniqueCourses(selected: Course[]) {
+  return [...new Map(selected.map(c => [JSON.stringify(c), c])).values()]
+}
+
+export function timetable(selected: Course[], grid: string[][] = []) {
+  const courses = uniqueCourses(selected)
+    .map(course => ({ course, times: meetings(course) }))
+  const covered = grid.flatMap(row => sections(row[0]))
+  const labels = covered.every((n,i) => !i || covered[i - 1] < n) && grid.length &&
+    courses.every(c => c.times.every(t => t.sections.every(n => covered.includes(n))))
+    ? grid.map(row => row[0]) : periods.slice(1)
+  const fallback = courses.filter(c => !c.times.length && c.course.schedule).map(c => c.course)
+  return labels.map(label => {
+    const slots = sections(label)
+    const row = grid.find(r => r[0] === label)
+    return [label, ...weekdays.map((_, day) => {
+      const entries = courses.flatMap(({ course, times }) => {
+        const matches = times.filter(t => t.day === day && t.sections.some(n => slots.includes(n)))
+        if (!matches.length) return []
+        return [course.title + '\n' + roomSummary(matches.map(t => t.room).join('\n'))]
+      })
+      if (row && fallback.length) {
+        const extra = cellEntries(row[day + 1], selected).filter(v => v.course && fallback.includes(v.course))
+        entries.push(...new Set(extra.map(v => v.title + '\n' + v.room)))
+      }
+      return entries.join('\n\n')
+    })]
+  })
 }
 // Only a unique longest title match may expose actions on a registered course.
-export function cellEntries(text: string, selected: Course[]) {
+export function cellEntries(text: string, selected: Course[], label = '', day = -1) {
+  const slots = sections(label)
   const entries: { title: string; room: string; course?: Course }[] = []
   let lines: string[] = [], matches: Course[] = []
   function finish() {
     if (!lines.length) return
     const course = matches.length === 1 ? matches[0] : undefined
-    entries.push({ title: course ? course.title : lines[0], room: (course && course.room) || lines.slice(1).join('\n'), course })
+    entries.push({ title: course ? course.title : lines[0], room: (!label && course && roomSummary(course.room)) || lines.slice(1).join('\n'), course })
     lines = []
     matches = []
   }
@@ -212,6 +267,10 @@ export function cellEntries(text: string, selected: Course[]) {
       finish()
       const length = Math.max(...found.map(c => c.title.length))
       matches = found.filter(c => c.title.length === length)
+      if (label && matches.length > 1) {
+        matches = uniqueCourses(matches).filter(c => meetings(c).some(t =>
+          t.day === day && t.sections.some(n => slots.includes(n))))
+      }
     }
     lines.push(line)
   }
@@ -219,25 +278,35 @@ export function cellEntries(text: string, selected: Course[]) {
   return entries
 }
 export function parseGrid(html: string) {
-  const rows: string[][] = []
+  const rows: { text: string }[][] = []
   Array.from(html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)).forEach((m, i) => {
     let j = 0
     for (const [, attrs, body] of m[1].matchAll(/<t[dh]\b([^>]*)>([\s\S]*?)<\/t[dh]>/gi)) {
       while ((rows[i] == null ? undefined : rows[i][j]) !== undefined) j++
       const h = Math.min(24, Number((attrs.match(/rowspan=["']?(\d+)/i) || [])[1] || 1)),
-        w = Math.min(8, Number((attrs.match(/colspan=["']?(\d+)/i) || [])[1] || 1))
+        w = Math.min(21, Number((attrs.match(/colspan=["']?(\d+)/i) || [])[1] || 1))
       const text = body
         .split(/<br\s*\/?\s*>/i)
         .map(clean)
         .join('\n').trim()
+      const cell = { text }
       for (let r = 0; r < h; r++)
-        for (let k = 0; k < w; k++) (rows[i + r] || (rows[i + r] = []))[j + k] = text
+        for (let k = 0; k < w; k++) (rows[i + r] || (rows[i + r] = []))[j + k] = cell
       j += w
     }
   })
-  return rows
-    .filter((r) => r.length >= 8 && /^[\d\s,，、—–-]+节?$/.test(r[0]))
-    .map((r) => [r[0].replace(/[,，、]/g, '-').replace('节', ''), ...r.slice(1, 8)])
+  return rows.flatMap(row => {
+    if (!row[0]) return []
+    const label = row[0].text.replace(/节$/, '').replace(/[\s,，、－—–-]+$/, '')
+    if (!/^\d+(?:\s*[,，、－—–-]\s*\d+)*$/.test(label)) return []
+    const cols = row.filter(v => v !== row[0])
+    const unique = [...new Set(cols)]
+    const width = cols.length / 7
+    if (unique.length !== 7 && (!width || !Number.isInteger(width))) return []
+    const days = unique.length === 7 ? unique.map(v => v.text) : weekdays.map((_, i) =>
+      [...new Set(cols.slice(i * width, (i + 1) * width))].map(v => v.text).filter(Boolean).join('\n\n'))
+    return [[label.replace(/\s*[,，、－—–-]\s*/g, '-'), ...days]]
+  })
 }
 export function rounds(html: string): Round[] {
   const items = cells(html).flatMap(row => {
@@ -263,11 +332,51 @@ export function schoolTime(value: string) {
   return Date.parse(value.replace(' ', 'T') + '+08:00')
 }
 
+function dropId(html: string) {
+  const ids = new Set<string>()
+  for (const [,attrs,body] of html.matchAll(/<(?:a|button|input|span)\b([^>]*?)>([^<]*)/gi)) {
+    const attr = (key: string) => {
+      const match = new RegExp('(?:^|\\s)' + key + '\\s*=\\s*(["\'])(.*?)\\1', 'i').exec(attrs)
+      return match ? match[2].replace(/&amp;/g,'&') : ''
+    }
+    const labels = [clean(body), attr('title'), attr('value'), attr('aria-label')]
+    if (/(?:^|\s)disabled(?:\s|=|$)/i.test(attrs) || attr('aria-disabled') === 'true' ||
+        attr('class').split(/\s+/).includes('disabled') || labels.some(l => /不可退|不能退|禁止退/.test(l))) continue
+    const drop = labels.some(l => /^退[课选課選]$/.test(l.trim()))
+    const data = attr('data-jx0404id')
+    if (drop && /^[\w-]+$/.test(data)) ids.add(data)
+    for (const source of [attr('href'), attr('onclick')]) {
+      if (drop || /xstkOper\?/i.test(source)) {
+        for (const [,raw] of source.matchAll(/[?&]jx0404id=([^&'"#)\s]+)/gi)) {
+          try {
+            const id = decodeURIComponent(raw)
+            if (/^[\w-]+$/.test(id)) ids.add(id)
+          } catch { return '' }
+        }
+      }
+      const call = /^(?:javascript:\s*)?(?:return\s+)?(?:window\.)?(\w+)\(\s*(?:this\s*,\s*)?['"]([\w-]+)['"]\s*(?:,\s*this\s*)?\)\s*;?$/i.exec(source.trim())
+      if (call && (/^(xstkOper|xsxktk|tuike|xstk|tk|deletexk)$/i.test(call[1]) ||
+        (drop && call[2].length === 15 && /\d/.test(call[2])))) ids.add(call[2])
+    }
+  }
+  return ids.size === 1 ? [...ids][0] : ''
+}
+
 export function selectedRows(html: string, drop = false): Course[] {
-  return cells(html).flatMap((row, i) => {
+  // Ignore surrounding layout and summary tables. A valid empty table still has headers.
+  const tables = drop ? [] : html.match(/<table\b[^>]*>[\s\S]*?<\/table>/gi) || []
+  const table = tables.find(value => cells(value).some(row => row.length >= 7))
+  const rows = cells(table || html)
+  if (!drop && !rows.some(row => row.length >= 7)) throw Error('未找到已选课程列表')
+  return rows.flatMap((row, i) => {
     const r = row.map(clean)
-    const id = drop ? 'log-' + i : ((row[8] || '').match(/[?&]jx0404id=([^&"'\s]+)/i) || [])[1]
-    if (!id || !r[0] || !r[2] || !Number.isFinite(+r[2])) return []
+    const id = drop ? 'log-' + i : dropId(row.slice(7).join(' '))
+    if (row.length <= 1 || (!i && !Number.isFinite(+r[2]))) return []
+    if (row.length < 7 || !r[2] || !Number.isFinite(+r[2])) {
+      if (drop) return []
+      throw Error('已选课程格式异常')
+    }
+    const lines = (s: string) => s.split(/<br\s*\/?>/i).map(clean).filter(Boolean).join('\n')
     return [
       {
         id,
@@ -275,9 +384,9 @@ export function selectedRows(html: string, drop = false): Course[] {
         title: r[1],
         credits: +r[2],
         teacher: r[4],
-        schedule: r[5],
+        schedule: lines(row[5]),
         category: -1,
-        room: drop ? '' : r[6],
+        room: drop ? '' : lines(row[6]),
         time: drop ? r[8] : '',
         note: drop ? [r[7], r[9], r[10]].filter(Boolean).join(' · ') : r[3],
       },
@@ -358,25 +467,5 @@ export async function operate(c: Course, drop: boolean, priority: number) {
 }
 
 export function selectionLessons(selected: Course[]): import('./calendar').Course[] {
-  return selected.flatMap((c) =>
-    Array.from(
-      c.schedule.matchAll(
-        /([0-9,，、单双()（）\-]+周(?:[（(][单双][)）])?)\s*(?:星期|周)([一二三四五六日])\s*第?(\d{1,2})(?:[-–~](\d{1,2}))?节/g,
-      ),
-    ).flatMap((m) => {
-      const from = +m[3],
-        to = +(m[4] || m[3])
-      if (from < 1 || to > 12 || from > to) return []
-      return [
-        {
-          title: c.title,
-          teacher: c.teacher,
-          room: c.room,
-          day: weekdays.indexOf(m[2]),
-          weeks: m[1],
-          sections: Array.from({ length: to - from + 1 }, (_, i) => from + i),
-        },
-      ]
-    }),
-  )
+  return [...new Map(selected.flatMap(meetings).map(m => [JSON.stringify(m), m])).values()]
 }

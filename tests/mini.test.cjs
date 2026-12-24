@@ -2165,3 +2165,38 @@ test('旧选课页兼容 GBK、额外参数和无链接的预告', () => {
   assert.equal(items[1].entry,'xsxk/xsxk_index.do?jx0502zbid=a&x=a%2Bb')
   assert.throws(() => selection.rounds('系统繁忙'))
 })
+
+test('保留不可退课程，仅接受唯一且可用的退课标识', () => {
+  const rows = ['<a href="view?jx0404id=x">详情</a>', '<button disabled onclick="tk(\'b\')">退课</button>',
+    '<a href="xstkOper?jx0404id=a" onclick="xstk(\'b\')">退选</a>',
+    '<button onclick="return xstkOper(\'a\', this);">退课</button>',
+    '<a href="xstkOper?jx0404id=b%2D2">退课</a>', '<button data-jx0404id="c">退选</button>']
+  const html = rows.map(v => '<tr><td>01</td><td>数学</td><td>2</td><td></td><td>林</td><td>周一1-2<br>周二3-4</td><td>A1<br>B2</td><td>'+v+'</td></tr>').join('')
+  const courses = selection.selectedRows(html)
+  assert.deepEqual(courses.map(c => c.id), ['', '', '', 'a', 'b-2', 'c'])
+  assert.equal(selection.timetable(courses.slice(0,1))[1][2], '数学\nB2')
+  assert.throws(() => selection.selectedRows('系统繁忙'))
+})
+test('按课次纠正错位与重复，按天展开多列，连堂只导入一次', () => {
+  const grid = selection.parseGrid('<tr><td>1-2节</td>'+ '<td colspan="3">错误</td>'.repeat(7)+'</tr>')
+  assert.equal(grid[0].length,8)
+  const c = {title:'英语',schedule:'1-9周 周天【1-4】节；10-16周 星期日 1、3节',room:'A1\nB2'}
+  const rows = selection.timetable([c,c],grid)
+  assert.equal(rows[0][1],'')
+  assert.equal(rows[1][7],'英语\nA1\nB2')
+  const lessons = selection.selectionLessons([c,c])
+  assert.deepEqual(lessons.map(l => l.sections), [[1,2,3,4],[1,3]])
+})
+
+test('同名教学班按星期和节次区分，重复行不丢失详情，同格重名仍只读', () => {
+  const a = {title:'数学',room:'101',schedule:'周三1-2',id:'a'}
+  const b = {...a,id:'b',schedule:'周五3-4'}
+  const entries = list => selection.cellEntries('数学\n101',list,'1-2',2)
+  assert.equal(entries([a,a,b])[0].course.id,'a')
+  assert.equal(entries([a,{...a,id:'b'}])[0].course,undefined)
+})
+test('已选列表忽略外围表格，区分 aria-disabled 的真假', () => {
+  const row = flag => '<tr><td>A</td><td>数学</td><td>2</td><td></td><td></td><td></td><td></td><td><button aria-disabled="'+flag+'" onclick="tk(\'x\')">退课</button></td></tr>'
+  const html = '<table><tr><td>导航</td><td>首页</td></tr></table><table>'+row('true')+row('false')+'</table><table><tr><td>合计</td><td>4</td></tr></table>'
+  assert.deepEqual(selection.selectedRows(html).map(c=>c.id),['','x'])
+})

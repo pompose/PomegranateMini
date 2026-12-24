@@ -44,6 +44,7 @@ import {
   credits,
   timetable,
   parseGrid,
+  roomSummary,
   cellEntries,
   rounds,
   selectedRows,
@@ -420,7 +421,7 @@ Page({
         if (current === 4) limits = credits(this.selected)
         if (current === 5) rows = saved.logs
       } else {
-        if (current <= 2 && !append) {
+        if (current <= 3 && !append) {
           const selected = selectedRows(await request('xsxkjg/comeXkjglb'))
           if (id !== this.version) return
           this.selected = selected
@@ -430,7 +431,10 @@ Page({
           rows = result.rows
           hasMore = result.more
         }
-        if (current === 3) scheduleRows = parseGrid(await request('xsxkjg/xsxkkb'))
+        if (current === 3) {
+          const grid = await request('xsxkjg/xsxkkb').then(parseGrid).catch(() => [])
+          scheduleRows = timetable(this.selected, grid)
+        }
         if (current === 4) limits = parseCredits(await request('xsxk/xsxk_tzsm'))
         if (current === 5) rows = selectedRows(await request('xsxkjg/getTkrzList'), true)
       }
@@ -448,9 +452,9 @@ Page({
           this.favorites = next
         }
       }
-      if ((saved || (current <= 2 && !append)) && this.identity === owner()) {
+      if ((saved || (current <= 3 && !append)) && this.identity === owner()) {
         const meetings = selectionLessons(this.selected)
-        if (meetings.length || saved)
+        if (meetings.length || saved || this.selected.every(c => !c.schedule))
           wx.setStorageSync(
             'selectedLessons:' + this.identity + ':' + this.data.round.term,
             meetings,
@@ -494,10 +498,11 @@ Page({
       .filter((c) => matches(c, word, current === 1 && demo() ? filters : blank))
       .map((c, index, rows) => {
         const [date, clock] = (c.time || '').split(/[T ]+/)
-        const selected = ids.has(c.id) || (current === 1 && !!c.selected)
+        const selected = current === 2 || ids.has(c.id) || (current === 1 && !!c.selected)
         const priority = this.submitted[c.code + ':' + c.id]
         return {
           ...c,
+          cardKey: c.id ? c.category + ':' + c.id : 'readonly-' + index,
           shortSchedule: c.schedule.replace(/星期/g, '周').trim(),
           logType: current === 5 ? (c.note || '').split(' · ')[0] : '',
           logDate: date || '未提供日期',
@@ -513,8 +518,8 @@ Page({
               0,
             ) >
               this.data.barSpace + this.data.capWidth - 133,
-          place: compact ? shorten(c.room || '', rules) : c.room,
-          canDrop: current <= 2 && ids.has(c.id),
+          place: compact ? shorten(roomSummary(c.room), rules) : roomSummary(c.room),
+          canDrop: !!c.id && current <= 2 && ids.has(c.id),
           remaining:
             c.remaining === undefined
               ? undefined
@@ -526,7 +531,7 @@ Page({
       })
   },
   cellPalette(rows: string[][]) {
-    const entries = rows.map(row => row.map((v, i) => i && v ? cellEntries(v, this.selected) : []))
+    const entries = rows.map(row => row.map((v, i) => i && v ? cellEntries(v, this.selected, row[0], i - 1) : []))
     const titles = Array.from(new Set(entries.flat(2).map(c => c.title))).sort()
     const names = entries.map(row => row.map(list => list.length ? list[0].title : ''))
     const rules = activeRules(owner())
@@ -643,9 +648,9 @@ Page({
     const { r, col } = e.currentTarget.dataset
     const row = this.data.scheduleRows[+r]
     if (!row || !row[+col] || this.data.current !== 3) return
-    const cellDetails = cellEntries(row[+col], this.selected).map(entry => {
-      if (entry.course) return this.displayRows([entry.course], 2, '')[0]
-      return { title: entry.title, short: entry.title, room: entry.room,
+    const cellDetails = cellEntries(row[+col], this.selected, row[0], +col - 1).map(entry => {
+      if (entry.course) return this.displayRows([{ ...entry.course, room: entry.room }], 2, '')[0]
+      return { title: entry.title, short: entry.title, room: entry.room, place: entry.room,
         schedule: '星期' + weekdays[+col - 1] + ' ' + row[0] + ' 节', canDrop: false } as Display
     })
     if (!cellDetails.length) return
