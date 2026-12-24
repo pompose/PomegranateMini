@@ -163,6 +163,9 @@ export function serviceRequest(o: WechatMiniprogram.RequestOption, user?: string
     })
     return
   }
+  // A later read may run on campus Wi-Fi. Never replay a failed write or
+  // interrupt an authenticated gateway session.
+  if (!gatewaySession && policy() === 0 && readOnly(o)) switched.delete(service)
   const version = revision
   const fail = (errMsg: string) => o.fail && o.fail({errMsg})
   function send(proxy: boolean) {

@@ -144,3 +144,19 @@ test('已失效的网关会话不会复用，未授权账号无法使用代理',
   changePolicy(2)
   await assert.rejects(request('https://lib.gdufe.edu.cn/'),/先登录/)
 })
+
+test('自动回退未登录时下次读取重试直连，已连接和强制代理不受影响', async () => {
+  const url = 'http://jwxt.gdufe.edu.cn/jsxsd/xsxk/xklc_list'
+  const urls = []
+  wx.request = o => {
+    urls.push(o.url)
+    if (urls.length === 1) o.fail({errMsg:'timeout'})
+    else o.success({statusCode:200,data:'ok'})
+  }
+  await assert.rejects(request(url), /WebVPN/)
+  await request(url)
+  assert.deepEqual(urls,[url,url])
+  changePolicy(2)
+  await assert.rejects(request(url), /WebVPN/)
+  assert.equal(urls.length,2)
+})

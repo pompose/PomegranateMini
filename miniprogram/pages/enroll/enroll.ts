@@ -237,7 +237,7 @@ Page({
     else if (origin !== 'native') wx.navigateBack()
   },
   login() {
-    open('登录')
+    open(this.data.error.includes('WebVPN') ? 'WebVPN' : '登录')
   },
   noop() {},
   openPanel(dialog = false) {
@@ -400,7 +400,11 @@ Page({
     clearTimeout(this.openingTimer)
     this.openingAt = 0
     const error = (e as Error).message
-    this.setData({ error, loading: false, login: error.includes('登录') })
+    const login = /登录|WebVPN/.test(error)
+    const message = /timeout|request:fail|直连失败/i.test(error)
+      ? '无法直连选课系统，请连接校园网或学校 VPN 后刷新。' + (login ? '也可以登录 WebVPN。' : '')
+      : error
+    this.setData({ error: message, loading: false, login })
   },
   async enter(round: Round) {
     const id = ++this.version
@@ -447,7 +451,7 @@ Page({
   },
   run(label: string) {
     if (this.data.busy) return
-    if (!this.data.round) return this.start()
+    if (!this.data.round || this.data.login) return this.start()
     if (label === '选课说明') {
       this.setData({ sheet: label })
       return this.openPanel()
