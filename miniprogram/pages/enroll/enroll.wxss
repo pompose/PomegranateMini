@@ -192,3 +192,8 @@
   border-color: var(--outline);
 }
 .enrollState { height: 100%; padding: 24px; box-sizing: border-box; text-align: center; }
+
+.batchReport { max-height: 18vh; flex-shrink: 0; text-align: center; }
+.batchReport text { display: block; padding: 8px 16px; white-space: pre-line; overflow-wrap: anywhere; }
+.confirmBox .removalCard { overflow-wrap: anywhere; }
+.confirmBox .panelButtons .pillAction { padding: 0 12px; }

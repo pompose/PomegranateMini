@@ -469,6 +469,34 @@ async function verifySecondaryFlows() {
   enroll.review()
   assert.equal(enroll.data.pending.length,0)
   assert.equal(enroll.data.detail.canDrop,false)
+  enroll.close()
+  const api = require('../miniprogram/enrollment.ts')
+  const originalOperate = api.operate
+  const calls = []
+  api.operate = c => new Promise((resolve, reject) => calls.push({c,resolve,reject}))
+  enroll.saved = null
+  enroll.load = async () => {}
+  enroll.setData({pending:api.catalog().slice(1,4), sheet:'确认选课', round:{...enroll.data.round,end:'2099-01-01 00:00'}})
+  const submission = enroll.submit()
+  assert.equal(calls.length,3)
+  calls[2].reject(Error('名额已满'))
+  calls[1].resolve()
+  await settle()
+  assert.equal(enroll.data.completed,2)
+  assert.equal(enroll.data.busy,true)
+  calls[0].resolve()
+  await submission
+  assert.match(enroll.data.result,/成功 2 门/)
+  assert.match(enroll.data.result,/名额已满/)
+  assert.ok(render('enroll',enroll).includes('名额已满'))
+  api.operate = async () => {}
+  enroll.selected = [course]
+  enroll.submitted = {[course.code+':'+course.id]:1,'other:kept':2}
+  enroll.setData({pending:[course],sheet:'确认退课'})
+  await enroll.submit()
+  assert.deepEqual(enroll.submitted,{'other:kept':2})
+  assert.deepEqual(storage.get('priorities:'+enroll.storage),{'other:kept':2})
+  api.operate = originalOperate
   enroll.onUnload()
   const calendar = pageFor('study')
   storage.set('dates:demo:' + old,{})

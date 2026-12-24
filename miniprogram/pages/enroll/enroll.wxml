@@ -21,7 +21,8 @@
  </block>
 
  <template wx:if="{{!round}}" is="toolbarShadow"/>
- <view wx:if="{{error||result}}" class="statusText bodyMedium">{{error||result}}<text wx:if="{{login}}" bindtap="login" style="color:{{primaryText}}">　登录</text></view>
+ <view wx:if="{{error}}" class="statusText bodyMedium">{{error}}<text wx:if="{{login}}" bindtap="login" style="color:{{primaryText}}">　登录</text></view>
+ <scroll-view wx:if="{{result}}" enhanced bounces="{{false}}" show-scrollbar="{{false}}" scroll-y class="batchReport bodyMedium"><text selectable>{{result}}</text></scroll-view>
  <scroll-view show-scrollbar="{{false}}" wx:if="{{!round}}" type="list" scroll-y class="grow" enhanced bounces="{{false}}">
   <view wx:if="{{!round}}" class="roundStack">
    <view mark:ink="recordCard:16" class="surface recordCard" wx:for="{{rounds}}" wx:key="index" data-i="{{index}}" bindtap="chooseRound">

@@ -29,6 +29,7 @@ import {
   updateNavigationTheme,
 } from '../../state'
 import {
+  schoolTime,
   categories,
   periods,
   blank,
@@ -276,6 +277,7 @@ Page({
       previewCredits: [],
       rounds: [],
       pulling: false,
+      busy: false,
       listReady: false,
       loading: true,
       login: false,
@@ -793,6 +795,7 @@ Page({
     }
   },
   rank(e: Pick) {
+    if (this.data.busy) return
     this.setData({ ['ranks[' + e.currentTarget.dataset.i + ']']: +e.detail.value })
   },
   reviewSource: null as Display | null,
@@ -836,12 +839,17 @@ Page({
       ranked = !drop && preference
     if (
       this.data.busy ||
+      !this.data.round ||
       !pending.length ||
+      pending.some(c => !c.id) ||
+      new Set(pending.map(c => c.id)).size !== pending.length ||
       (drop && !pending.every((c) => this.selected.some((m) => m.id === c.id))) ||
       !['确认选课', '确认退课', '提交志愿'].includes(sheet) ||
       this.identity !== owner()
     )
       return
+    if (ranked && pending.some((_, i) => ![0, 1, 2].includes(ranks[i])))
+      return toast('请为每门课程选择志愿顺序')
     if (ranked && new Set(pending.map((c, i) => c.code + ':' + ranks[i])).size !== pending.length)
       return toast('同一课程的志愿顺序不能重复')
     if (
@@ -856,10 +864,12 @@ Page({
     const id = ++this.version
     this.setData({ busy: true, operationError: '', completed: 0 })
     const failures: string[] = []
-    let done = 0
-    for (const [i, c] of pending.entries()) {
+    let done = 0, completed = 0
+    const end = schoolTime(this.data.round.end)
+    await Promise.all(pending.map(async (c, i) => {
       if (id !== this.version || this.identity !== owner()) return
       try {
+        if (!this.saved && Date.now() >= end) throw Error('本轮已结束，未提交')
         if (this.saved) {
           if (!ranked) {
             const next = change(this.saved, c, drop)
@@ -867,10 +877,13 @@ Page({
             this.saved = next
           }
         } else await operate(c, drop, ranked ? ranks[i] + 1 : 0)
+        if (id !== this.version || this.identity !== owner()) return
         done++
-        this.setData({ completed: done })
-        if (ranked) {
-          this.submitted[c.code + ':' + c.id] = ranks[i] + 1
+        if (ranked || drop) {
+          if (drop) {
+            for (const key of Object.keys(this.submitted))
+              if (key.endsWith(':' + c.id)) delete this.submitted[key]
+          } else this.submitted[c.code + ':' + c.id] = ranks[i] + 1
           try {
             wx.setStorageSync('priorities:' + this.storage, this.submitted)
           } catch {
@@ -878,11 +891,12 @@ Page({
           }
         }
       } catch (e) {
-        failures.push(c.title + ' · ' + (e as Error).message)
-        if (!this.saved) break
+        failures[i] = c.title + ' · ' + (e as Error).message
+      } finally {
+        if (id === this.version && this.identity === owner()) this.setData({ completed: ++completed })
       }
-    }
-    if (id !== this.version) return
+    }))
+    if (id !== this.version || this.identity !== owner()) return
     if (!done && failures.length) {
       this.setData({ busy: false, operationError: failures.join('\n') })
       this.openPanel(true)
@@ -893,7 +907,6 @@ Page({
       result: [
         (drop ? '退课' : ranked ? '志愿提交' : '选课') + '成功 ' + done + ' 门',
         ...failures,
-        done + failures.length < pending.length ? '其余课程未提交' : '',
       ]
         .filter(Boolean)
         .join('\n'),

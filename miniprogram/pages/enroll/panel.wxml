@@ -79,7 +79,7 @@
     <view class="bodyMedium">{{demo?'演示操作，仅影响本地数据':'将向教务系统提交以下课程，请核对批次、课程和教师。'}}　{{round.name}}</view>
     <view wx:for="{{pending}}" wx:key="id" class="row detailLine removalCard surface">
      <view class="grow"><view class="heading">{{item.title}}</view><view class="bodySmall">{{item.teacher}}　{{item.schedule}} {{item.place}}</view></view>
-     <picker wx:if="{{sheet==='提交志愿'}}" range="{{rankNames}}" data-i="{{index}}" value="{{ranks[index]}}" bindchange="rank"><text class="labelLarge" style="color:{{primaryText}}">{{rankNames[ranks[index]]}}</text></picker>
+     <picker disabled="{{busy}}" wx:if="{{sheet==='提交志愿'}}" range="{{rankNames}}" data-i="{{index}}" value="{{ranks[index]}}" bindchange="rank"><text class="labelLarge" style="color:{{primaryText}}">{{rankNames[ranks[index]]}}</text></picker>
     </view>
    </block>
     <view class="danger bodyMedium" wx:if="{{operationError&&!detail&&pending.length}}">{{operationError}}</view>
@@ -91,7 +91,7 @@
 
    </block>
    <block wx:elif="{{sheet==='筛选课程'}}"><view class="center pillAction resetCourse" mark:ink="pillAction:99" bindtap="resetFilter">重置</view><view mark:ink="pillAction:99" class="center pillAction grow" style="background:{{primaryText}};color:{{onPrimary}}" bindtap="saveFilter">应用筛选</view></block>
-   <block wx:elif="{{sheet!=='选课说明'}}"><text class="plainAction" bindtap="back">{{sheet==='确认退课'?'保留课程':'取消'}}</text><view mark:ink="pillAction:99" class="center pillAction" style="background:{{accent}}" bindtap="submit">{{busy?'正在提交 '+completed+'/'+pending.length:sheet}}</view></block>
+   <block wx:elif="{{sheet!=='选课说明'}}"><text class="plainAction" bindtap="back">{{sheet==='确认退课'?'保留课程':'取消'}}</text><view mark:ink="pillAction:99" class="center pillAction" style="background:{{sheet==='确认退课'?colors.error:primaryText}};color:{{sheet==='确认退课'?colors.onError:onPrimary}}" bindtap="submit">{{busy?'正在提交 '+completed+'/'+pending.length:sheet}}</view></block>
   </view>
  </view>
 </view>
