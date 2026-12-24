@@ -80,12 +80,12 @@
    <text class="labelMedium" style="color:{{item.status?('var(--onSurfaceVariant)'):primaryText}}" wx:if="{{!item.canDrop&&(item.status||item.remaining>=0)}}">{{item.status==='已满'?'名额已满':item.status||'余 '+item.remaining+(item.capacity?' / '+item.capacity:'')}}</text></block></view>
          <view class="row flowing bodyMedium muted courseMeta"><text wx:if="{{pane===2&&item.code}}">{{item.code}}</text><text wx:if="{{item.teacher}}">{{item.teacher}}</text><text wx:if="{{item.schedule}}">{{item.shortSchedule||item.schedule}}</text><text wx:if="{{item.place&&item.place!=='&nbsp;'}}">{{item.place}}</text></view>
         </view>
-        <image wx:if="{{batch}}" class="icon check" style="opacity:{{(dropping?!item.canDrop:item.status)?0.38:1}}" src="/assets/{{dark?'night/':''}}{{item.checked?'CheckBox':'CheckBoxOutlineBlank'}}Rounded.svg"/>
-        <block wx:elif="{{!item.wrapActions}}"><view mark:ink="quick:99" wx:if="{{!batch&&(item.canDrop||pane<2&&!item.status)}}" class="center quick labelLarge {{item.canDrop?'dropAction':'selectedChip'}}" catchtap="quick" data-i="{{index}}">{{item.canDrop?'退课':preference?'提交志愿':'选课'}}</view></block>
+        <image wx:if="{{batch}}" class="icon check" style="opacity:{{(dropping?!item.canDrop:!item.canRegister)?0.38:1}}" src="/assets/{{dark?'night/':''}}{{item.checked?'CheckBox':'CheckBoxOutlineBlank'}}Rounded.svg"/>
+        <block wx:elif="{{!item.wrapActions}}"><view mark:ink="quick:99" wx:if="{{!batch&&(item.canDrop||item.canRegister)}}" class="center quick labelLarge {{item.canDrop?'dropAction':'selectedChip'}}" catchtap="quick" data-i="{{index}}">{{item.canDrop?'退课':preference?'提交志愿':'选课'}}</view></block>
        </view>
        <view wx:if="{{item.conflict}}" class="danger bodySmall">{{item.conflict}}</view>
        <view wx:if="{{item.wrapActions&&!batch}}" class="row"><view class="row grow flowing"><text class="creditBadge" wx:if="{{item.credits||item.credits===0}}">{{item.credits}} 学分</text>
-   <text class="labelMedium" style="color:{{item.status?('var(--onSurfaceVariant)'):primaryText}}" wx:if="{{!item.canDrop&&(item.status||item.remaining>=0)}}">{{item.status==='已满'?'名额已满':item.status||'余 '+item.remaining+(item.capacity?' / '+item.capacity:'')}}</text></view><view mark:ink="quick:99" wx:if="{{!batch&&(item.canDrop||pane<2&&!item.status)}}" class="center quick labelLarge {{item.canDrop?'dropAction':'selectedChip'}}" catchtap="quick" data-i="{{index}}">{{item.canDrop?'退课':preference?'提交志愿':'选课'}}</view></view>
+   <text class="labelMedium" style="color:{{item.status?('var(--onSurfaceVariant)'):primaryText}}" wx:if="{{!item.canDrop&&(item.status||item.remaining>=0)}}">{{item.status==='已满'?'名额已满':item.status||'余 '+item.remaining+(item.capacity?' / '+item.capacity:'')}}</text></view><view mark:ink="quick:99" wx:if="{{!batch&&(item.canDrop||item.canRegister)}}" class="center quick labelLarge {{item.canDrop?'dropAction':'selectedChip'}}" catchtap="quick" data-i="{{index}}">{{item.canDrop?'退课':preference?'提交志愿':'选课'}}</view></view>
  
       </view>
      </view>

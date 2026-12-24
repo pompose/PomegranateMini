@@ -453,15 +453,21 @@ const selection = require('../miniprogram/enrollment.ts')
 const program = require('../miniprogram/program.ts')
 const extracurricular = require('../miniprogram/activity.ts')
 const studyRecords = require('../miniprogram/records.ts')
-test('选课按教学班区分，名额、冲突和关闭状态均阻止提交', () => {
+test('选课按教学班区分，冲突与已满仅提示，未开放或重复选课仍拦截', () => {
   const list = selection.catalog(),
     saved = selection.initial(list)
   assert.equal(list.length, 291)
   assert.equal(saved.ids.length, 18)
   assert.equal(saved.logs.length, 30)
   assert.equal(new Set(list.map((c) => c.id)).size, list.length)
-  for (const index of [7, 8, 12])
-    assert.throws(() => selection.change(saved, list[3 + index], false))
+  for (const [index, status] of [[7, '时间冲突'], [8, '已满']]) {
+    const course = list[3 + index]
+    assert.equal(selection.courseStatus(course), status)
+    assert.ok(selection.change(saved, course, false).ids.includes(course.id))
+    const filter = index === 7 ? { conflict: true } : { full: true }
+    assert.equal(selection.matches(course, '', { ...selection.blank, ...filter }), false)
+  }
+  assert.throws(() => selection.change(saved, list[3 + 12], false), /未开放/)
   assert.throws(() => selection.change(saved, list[0], false))
   const after = selection.change(saved, list[1], false)
   assert.equal(after.ids.length, 19)

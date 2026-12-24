@@ -546,6 +546,7 @@ async function verifySecondaryFlows() {
   enroll.onUnload()
   await verifyOpening()
   await verifyCourseSearch()
+  await verifyRegistrationWarnings()
   const calendar = pageFor('study')
   storage.set('dates:demo:' + old,{})
   storage.set('dates:demo:' + term,{})
@@ -1901,6 +1902,69 @@ async function verifyCourseSearch() {
     page.onUnload()
     academic.request = previous
     storage.set('demo', true)
+    storage.delete('account')
+    storage.delete('selectedLessons:user-fixture:T')
+  }
+}
+
+async function verifyRegistrationWarnings() {
+  const academic = require('../miniprogram/academic.ts')
+  const previous = academic.request
+  const page = pageFor('enroll')
+  const calls = []
+  try {
+    storage.set('demo', false)
+    storage.set('account', 'fixture')
+    page.identity = 'user-fixture'
+    page.storage = 'user-fixture:T:r'
+    page.setData({round:{id:'r',term:'T',end:'2099-01-01 00:00'}})
+    academic.request = async path => {
+      if (path.includes('comeXkjglb')) return '<tr>' + '<th>标题</th>'.repeat(8) + '</tr>'
+      if (path.includes('xkOper?')) {
+        calls.push(path)
+        return JSON.stringify({success:false,message:'教务系统拒绝'})
+      }
+      const row = {kcmc:'音乐鉴赏', kch:'a', sfkfxk:0, xf:2, syrs:0}
+      return JSON.stringify({aaData:[
+        {...row, jx0404id:'full'},
+        {...row, jx0404id:'conflict', syrs:4, ctsm:'与数学课冲突'},
+        {...row, jx0404id:'deleted', isdel:1},
+        {...row, jx0404id:'selected', sfYx:1},
+      ]})
+    }
+    await page.load()
+    assert.deepEqual(page.data.list.map(c => c.canRegister),[true,true,false,false])
+    assert.ok(render('enroll',page).includes('名额已满'))
+    page.quick(event({i:0}))
+    assert.equal(page.data.sheet,'确认选课')
+    page.close()
+    page.choose(event({i:1}))
+    page.review()
+    assert.equal(page.data.sheet,'确认选课')
+    assert.ok(render('enroll',page).includes('与数学课冲突'))
+    page.close()
+    page.favorites = page.source.slice(0,3)
+    page.tab(event({i:0}))
+    await settle()
+    assert.deepEqual(page.data.favoriteCounts,[3,2,0])
+    page.begin(event({i:1}))
+    assert.equal(page.data.pending[0].id,'conflict')
+    page.all()
+    assert.equal(page.data.pending.length,2)
+    page.cancel()
+    page.setData({preference:true})
+    page.reviewFavorites(event({i:1}))
+    assert.equal(page.data.sheet,'提交志愿')
+    assert.equal(calls.length,0)
+    await page.submit()
+    assert.equal(calls.length,2)
+    assert.match(calls[0],/jx0404id=full&xkzy=1/)
+    assert.match(calls[1],/jx0404id=conflict&xkzy=2/)
+    assert.match(page.data.operationError,/教务系统拒绝/)
+  } finally {
+    page.onUnload()
+    academic.request = previous
+    storage.set('demo',true)
     storage.delete('account')
     storage.delete('selectedLessons:user-fixture:T')
   }

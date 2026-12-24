@@ -78,7 +78,12 @@
     <view wx:if="{{sheet==='确认退课'}}" class="bodyMedium danger">退课后名额将释放，可能无法重新选回。</view>
     <view class="bodyMedium">{{demo?'演示操作，仅影响本地数据':'将向教务系统提交以下课程，请核对批次、课程和教师。'}}　{{round.name}}</view>
     <view wx:for="{{pending}}" wx:key="id" class="row detailLine removalCard surface">
-     <view class="grow"><view class="heading">{{item.title}}</view><view class="bodySmall">{{item.teacher}}　{{item.schedule}} {{item.place}}</view></view>
+     <view class="grow"><view class="heading">{{item.title}}</view><view class="bodySmall">{{item.teacher}}　{{item.schedule}} {{item.place}}</view>
+      <block wx:if="{{sheet!=='确认退课'}}">
+       <view wx:if="{{item.status==='已满'}}" class="bodySmall danger">名额已满</view>
+       <view wx:if="{{item.conflict}}" class="bodySmall danger">{{item.conflict}}</view>
+      </block>
+     </view>
      <picker disabled="{{busy}}" wx:if="{{sheet==='提交志愿'}}" range="{{rankNames}}" data-i="{{index}}" value="{{ranks[index]}}" bindchange="rank"><text class="labelLarge" style="color:{{primaryText}}">{{rankNames[ranks[index]]}}</text></picker>
     </view>
    </block>
@@ -87,7 +92,7 @@
   </scroll-view>
   <view wx:if="{{sheet!=='选课说明'}}" style="{{sheet==='筛选课程'?'margin:0 -'+filterInset+'px;padding:12px '+filterInset+'px 0;':''}}" class="row panelButtons {{detail?'detailButtons':''}}">
    <block wx:if="{{detail}}">
-    <view mark:ink="pillAction:99" wx:if="{{!detail.archive&&(detail.canDrop||current<2&&!detail.status)}}" class="center pillAction grow" bindtap="review" style="background:{{accent}}">{{detail.canDrop?'退课':preference?'提交志愿':'选课'}}</view>
+    <view mark:ink="pillAction:99" wx:if="{{!detail.archive&&(detail.canDrop||detail.canRegister)}}" class="center pillAction grow" bindtap="review" style="background:{{accent}}">{{detail.canDrop?'退课':preference?'提交志愿':'选课'}}</view>
 
    </block>
    <block wx:elif="{{sheet==='筛选课程'}}"><view class="center pillAction resetCourse" mark:ink="pillAction:99" bindtap="resetFilter">重置</view><view mark:ink="pillAction:99" class="center pillAction grow" style="background:{{primaryText}};color:{{onPrimary}}" bindtap="saveFilter">应用筛选</view></block>

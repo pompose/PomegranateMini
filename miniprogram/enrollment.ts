@@ -104,7 +104,7 @@ export function initial(all: Course[], now = Date.now()): Saved {
             x.category === c &&
             x.id.startsWith('demo-' + codes[c] + '-') &&
             +x.id.split('-')[2] >= start &&
-            !blocked(x),
+            !courseStatus(x),
         )
         .slice(0, count)
         .map((x) => x.id),
@@ -117,7 +117,7 @@ export function initial(all: Course[], now = Date.now()): Saved {
   }))
   return { ids, logs }
 }
-export function blocked(c: Course) {
+export function courseStatus(c: Course) {
   return c.closed
     ? '未开放'
     : (c.remaining == null ? 1 : c.remaining) <= 0
@@ -134,7 +134,8 @@ export function change(saved: Saved, c: Course, drop: boolean): Saved {
       logs: [{ ...c, time: stamp(Date.now()), note: '演示操作' }, ...saved.logs],
     }
   }
-  if (saved.ids.includes(c.id) || blocked(c)) throw Error(blocked(c) || '已选过这门课程')
+  if (c.closed) throw Error('未开放')
+  if (saved.ids.includes(c.id)) throw Error('已选过这门课程')
   return { ...saved, ids: [...saved.ids, c.id] }
 }
 export function fuzzy(word: string, fields: (string | undefined)[]) {
@@ -456,7 +457,8 @@ export async function searchPage(category: number, word: string, f: typeof blank
     remaining: +r.syrs,
     capacity: +r.xxrs,
     campus: +r.xqid,
-    closed: !Number(r.sfkfxk) || !!Number(r.isdel),
+    // sfkfxk varies by round. Only a deleted class is unavailable for registration.
+    closed: !!Number(r.isdel),
     selected: !!Number(r.sfYx),
     conflict: r.ctsm,
     note: r.bj,

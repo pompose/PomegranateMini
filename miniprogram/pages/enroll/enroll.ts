@@ -41,7 +41,7 @@ import {
   Saved,
   catalog,
   initial,
-  blocked,
+  courseStatus,
   change,
   matches,
   fuzzy,
@@ -69,6 +69,7 @@ type Display = Course & {
   wrapActions: boolean
   short: string
   place: string
+  canRegister: boolean
   canDrop: boolean
   status: string
   star: boolean
@@ -646,12 +647,13 @@ Page({
             ) >
               this.data.barSpace + this.data.capWidth - 133,
           place: compact ? shorten(roomSummary(c.room), rules) : roomSummary(c.room),
+          canRegister: current < 2 && !!c.id && !selected && !priority && !c.closed,
           canDrop: !!c.id && current <= 2 && ids.has(c.id),
           remaining:
             c.remaining === undefined
               ? undefined
               : Math.max(0, c.remaining - (demo() && selected ? 1 : 0)),
-          status: selected ? '已选' : priority ? '已提交第' + priority + '志愿' : blocked(c),
+          status: selected ? '已选' : priority ? '已提交第' + priority + '志愿' : courseStatus(c),
           star: stars.has(c.category + ':' + c.id),
           checked: chosen.has(c.id),
         }
@@ -689,7 +691,7 @@ Page({
   apply() {
     const { current, word, category, scheduleRows, credits: limits } = this.data
     const rows = this.displayRows(this.source, current, word)
-    const groups = [rows, rows.filter(c => !c.status), rows.filter(c => c.canDrop)]
+    const groups = [rows, rows.filter(c => c.canRegister), rows.filter(c => c.canDrop)]
     const list = current === 0 ? groups[this.data.favoriteFilter] : rows
     // Only send the leading cards for offscreen lists. The full active list
     // remains the sole source for selection, confirmations and batch actions.
@@ -724,7 +726,7 @@ Page({
     const dropping = current === 0 && !this.data.batch
       ? this.data.favoriteFilter === 2 || (!groups[1].length && groups[2].length > 0)
       : this.data.dropping
-    const available = list.filter(c => dropping ? c.canDrop : !c.status)
+    const available = list.filter(c => dropping ? c.canDrop : c.canRegister)
     this.setData({
       list,
       archived: this.data.favoriteFilter ? [] : this.history.filter(item => matches(item.course, this.data.queries[0], blank)),
@@ -823,7 +825,7 @@ Page({
       this.data.busy ||
       this.data.batch ||
       this.data.current > 2 ||
-      (!c.canDrop && c.status)
+      (!c.canDrop && !c.canRegister)
     )
       return
     this.setData({ detail: c })
@@ -866,7 +868,7 @@ Page({
     const [record] = this.displayRows([row.course], 0, '')
     if (!record) return
     const detail = { ...record, archive: row.term + ' · ' + row.status, status: '历史记录，仅供参考',
-      selected: false, star: false, checked: false, canDrop: false }
+      selected: false, star: false, checked: false, canRegister: false, canDrop: false }
     this.setData({ detail, sheet: detail.title })
     this.openPanel()
   },
@@ -917,7 +919,7 @@ Page({
   reviewFavorites(e: Tap) {
     if (this.data.current !== 0 || this.data.batch || this.data.busy || this.data.loading) return
     const dropping = +e.currentTarget.dataset.i === 2
-    const pending = this.data.list.filter(c => dropping ? c.canDrop : !c.status)
+    const pending = this.data.list.filter(c => dropping ? c.canDrop : c.canRegister)
     if (!pending.length) return
     this.setData({ dropping, pending })
     this.review()
@@ -931,13 +933,13 @@ Page({
     const c = this.data.list[+e.currentTarget.dataset.i]
     if (!c) return
     if (this.data.current === 0 && !this.data.batch) this.setData({ dropping: c.canDrop })
-    if (this.data.dropping ? !c.canDrop : !!c.status) return
+    if (this.data.dropping ? !c.canDrop : !c.canRegister) return
     this.setData({ batch: true })
     this.apply()
     this.toggle(this.data.list[+e.currentTarget.dataset.i])
   },
   toggle(c: Display) {
-    if (this.data.dropping ? !c.canDrop : !!c.status) return toast(c.status || '不可选择')
+    if (this.data.dropping ? !c.canDrop : !c.canRegister) return toast(c.status || '不可选择')
     const pending = this.data.pending
     this.setData({ pending: c.checked ? pending.filter((v) => v.id !== c.id) : pending.concat(c) })
     this.apply()
@@ -948,7 +950,7 @@ Page({
     this.apply()
   },
   all() {
-    const list = this.data.list.filter((c) => (this.data.dropping ? c.canDrop : !c.status))
+    const list = this.data.list.filter((c) => (this.data.dropping ? c.canDrop : c.canRegister))
     const visible = new Set(list.map((c) => c.id))
     const keep = this.data.pending.filter((c) => !visible.has(c.id))
     const next = list.every(c => c.checked) ? keep : keep.concat(list)
@@ -969,8 +971,9 @@ Page({
   },
   reviewSource: null as Display | null,
   review() {
-    if (this.data.busy || (this.data.detail && this.data.detail.archive)) return
-    const pending = this.data.detail ? [this.data.detail] : [...new Map(this.data.pending.map(c => [c.id, c])).values()]
+    const detail = this.data.detail
+    if (this.data.busy || (detail && !detail.canDrop && !detail.canRegister)) return
+    const pending = detail ? [detail] : [...new Map(this.data.pending.map(c => [c.id, c])).values()]
     if (!pending.length) return toast('请先选择课程')
     const groups = new Map<string, Set<number>>()
     const ranks = pending.map((c) => {
@@ -987,8 +990,7 @@ Page({
       groups.set(c.code, used)
       return n
     })
-    const drop =
-      this.data.detail ? this.data.detail.canDrop : this.data.dropping
+    const drop = detail ? detail.canDrop : this.data.dropping
     if (!drop && this.data.preference && ranks.some(n => n > 2)) {
       if (!this.data.batch) {
         if (!this.data.sheet) this.setData({ detail: null })
