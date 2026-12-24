@@ -2188,6 +2188,16 @@ test('按课次纠正错位与重复，按天展开多列，连堂只导入一�
   assert.deepEqual(lessons.map(l => l.sections), [[1,2,3,4],[1,3]])
 })
 
+test('按北京时间倒计时，已到点但入口延迟发布时继续检查当前轮次', () => {
+  const now = Date.parse('2026-12-21T01:00:00Z')
+  const r = {id:'',start:'2026-12-21 09:00:00',end:'2026-12-25 16:00'}
+  const next = {...r,start:'2026-12-22 09:00'}
+  assert.equal(selection.openingPlan([next,r], now-1).next,r)
+  assert.equal(selection.openingPlan([next,r], now).next,undefined)
+  assert.equal(selection.openingPlan([{...r,id:'open'}], now).open.id,'open')
+  assert.equal(selection.remainingTime(3600001),'01:00:01')
+})
+
 test('同名教学班按星期和节次区分，重复行不丢失详情，同格重名仍只读', () => {
   const a = {title:'数学',room:'101',schedule:'周三1-2',id:'a'}
   const b = {...a,id:'b',schedule:'周五3-4'}

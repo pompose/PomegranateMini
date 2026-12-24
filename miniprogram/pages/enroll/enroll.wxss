@@ -196,6 +196,9 @@
 .favoriteTools { margin: 0 16px 8px; gap: 6px; flex-shrink: 0; }
 .favoriteTools .chip, .favoriteTools .quick { margin: 0; padding: 0 6px; }
 
+.roundStack { text-align: center; margin-top: 18vh; line-height: 1.8; }
+.openingClock { font-size: 38px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
 .batchReport { max-height: 18vh; flex-shrink: 0; text-align: center; }
 .batchReport text { display: block; padding: 8px 16px; white-space: pre-line; overflow-wrap: anywhere; }
 .confirmBox .removalCard { overflow-wrap: anywhere; }

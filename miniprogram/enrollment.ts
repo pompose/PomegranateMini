@@ -469,3 +469,17 @@ export async function operate(c: Course, drop: boolean, priority: number) {
 export function selectionLessons(selected: Course[]): import('./calendar').Course[] {
   return [...new Map(selected.flatMap(meetings).map(m => [JSON.stringify(m), m])).values()]
 }
+
+export function openingPlan(items: Round[], now: number) {
+  const available = items.filter(r => schoolTime(r.end) > now)
+  const active = available.filter(r => schoolTime(r.start) <= now)
+  const open = active.filter(r => r.id).sort((a, b) => schoolTime(b.end) - schoolTime(a.end))[0]
+  const next = active.length ? undefined : available.sort((a, b) => schoolTime(a.start) - schoolTime(b.start))[0]
+  return { open, next }
+}
+
+export function remainingTime(ms: number) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000))
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map(n => String(n).padStart(2, '0')).join(':')
+}

@@ -544,6 +544,7 @@ async function verifySecondaryFlows() {
   assert.deepEqual(storage.get('priorities:'+enroll.storage),{'other:kept':2})
   api.operate = originalOperate
   enroll.onUnload()
+  await verifyOpening()
   const calendar = pageFor('study')
   storage.set('dates:demo:' + old,{})
   storage.set('dates:demo:' + term,{})
@@ -1802,3 +1803,51 @@ run().catch((e) => {
   console.error(e)
   process.exitCode = 1
 })
+
+async function verifyOpening() {
+  const academic = require('../miniprogram/academic.ts')
+  const previousRequest = academic.request
+  const waiting = pageFor('enroll')
+  const clock = Date.now
+  let now = Date.parse('2026-12-21T00:59:00Z')
+  const paths = []
+  try {
+    Date.now = () => now
+    storage.set('demo',false)
+    storage.set('account','fixture')
+    academic.request = async path => {
+      paths.push(path)
+      if (!path.includes('xklc_list')) return '选课系统'
+      const link = paths.length === 1 ? '' : '<a href="xsxk_index?jx0502zbid=round">进入</a>'
+      return '<tr><td>2026-2027-1</td><td>第二轮</td><td>2026-12-21 09:00</td><td>2026-12-25 16:00</td><td></td><td></td><td>'+link+'</td></tr>'
+    }
+    waiting.load = async () => {}
+    waiting.onLoad({})
+    await settle()
+    assert.ok(render('enroll',waiting).includes('00:01:00'))
+    waiting.onHide()
+    now += 60000
+    waiting.onShow()
+    await settle()
+    assert.equal(waiting.data.round.id,'round')
+    assert.equal(paths.length,3)
+    let release
+    academic.request = () => new Promise(resolve => { release = resolve })
+    const inFlight = waiting.start()
+    waiting.onHide()
+    release('<table id="tbKxkc"></table>')
+    await inFlight
+    assert.equal(waiting.data.round,null)
+    assert.equal(waiting.data.loading,false)
+    academic.request = async () => '<table id="tbKxkc"></table>'
+    waiting.onShow()
+    await settle()
+    assert.equal(waiting.data.countdown,'00:00:15')
+  } finally {
+    waiting.onUnload()
+    Date.now = clock
+    academic.request = previousRequest
+    storage.set('demo',true)
+    storage.delete('account')
+  }
+}

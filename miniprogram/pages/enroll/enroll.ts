@@ -30,6 +30,8 @@ import {
 } from '../../state'
 import {
   schoolTime,
+  openingPlan,
+  remainingTime,
   categories,
   periods,
   blank,
@@ -128,7 +130,8 @@ Page({
     campuses: ['全部校区', '广州校区', '佛山校区'],
     draft: blank,
     filters: blank,
-    rounds: [] as Round[],
+    countdown: '',
+    waitingFor: '',
     round: null as Round | null,
     loading: false,
     pulling: false,
@@ -160,6 +163,11 @@ Page({
     result: '',
   },
   offsets: [0, 0, 0, 0, 0, 0],
+  openingTimer: 0,
+  openingAt: 0,
+  earlyCheck: 0,
+  retries: 0,
+  hidden: false,
   searchTimer: 0,
   version: 0,
   identity: '',
@@ -178,21 +186,34 @@ Page({
     this.start()
   },
   onShow() {
+    this.hidden = false
     updateNavigationTheme()
     this.setData(prefs())
     this.refreshCellPalette()
     if (this.identity !== owner() || (this.data.login && account())) this.start()
+    else if (this.openingAt) this.tick()
+    else if (!this.data.busy && !this.saved && this.data.round &&
+      schoolTime(this.data.round.end) <= Date.now()) this.start()
   },
   onResize() {
     this.setData(bar())
     if (this.data.round) this.apply()
   },
   onHide() {
+    this.hidden = true
+    clearTimeout(this.openingTimer)
+    if (!this.data.round && this.data.loading) {
+      this.version++
+      this.openingAt = this.openingAt || Date.now()
+      this.setData({ loading: false })
+    }
     this.sheetCancel()
     this.pagerSettled()
     this.pullCancel()
   },
   onUnload() {
+    this.hidden = true
+    clearTimeout(this.openingTimer)
     this.sheetCancel()
     clearTimeout(this.searchTimer)
     disposeRefresh(this)
@@ -253,6 +274,8 @@ Page({
     if (this.data.batch) this.apply()
   },
   async start() {
+    clearTimeout(this.openingTimer)
+    this.openingAt = this.retries = this.earlyCheck = 0
     clearTimeout(this.searchTimer)
     const id = ++this.version
     this.identity = owner()
@@ -275,6 +298,8 @@ Page({
       canBatch: false,
       allChecked: false,
       hasMore: false,
+      countdown: '',
+      waitingFor: '',
       ...bar(),
       queries: ['', '', '', '', '', ''],
       word: '',
@@ -282,7 +307,6 @@ Page({
       previews: {},
       previewSchedule: [],
       previewCredits: [],
-      rounds: [],
       pulling: false,
       busy: false,
       listReady: false,
@@ -300,42 +324,88 @@ Page({
     })
     try {
       if (!demo() && !account()) throw Error('请先登录教务系统')
-      const y = +this.term.slice(0, 4)
-      const items = demo()
-        ? [
-            {
-              id: 'demo-entrance',
-              term: this.term,
-              name: this.term + ' 演示选课',
-              start: y + '-01-01 00:00',
-              end: y + 1 + '-12-31 23:59',
-            },
-          ]
-        : rounds(await request('xsxk/xklc_list?a=1&b=2'))
-      if (id !== this.version) return
-      this.setData({ rounds: items, loading: false })
-      if (items.length === 1 && items[0].id) await this.enter(items[0])
+      if (demo()) {
+        const y = +this.term.slice(0, 4)
+        await this.enter({ id: 'demo-entrance', term: this.term, name: this.term + ' 演示选课',
+          start: y + '-01-01 00:00', end: y + 1 + '-12-31 23:59' })
+      } else await this.checkOpening()
     } catch (e) {
       if (id === this.version) this.fail(e)
     }
   },
+  tick() {
+    clearTimeout(this.openingTimer)
+    if (this.hidden || !this.openingAt || this.data.round || this.identity !== owner()) return
+    const ms = this.openingAt - Date.now()
+    this.setData({ countdown: remainingTime(ms) })
+    if (ms <= 0) {
+      this.openingAt = 0
+      this.checkOpening(true)
+      return
+    }
+    const checks = this.data.waitingFor ? [5000, 2500, 1000, 500] : []
+    if (ms <= checks[this.earlyCheck]) {
+      while (ms <= checks[this.earlyCheck]) this.earlyCheck++
+      if (!this.data.loading) this.checkOpening(true, true)
+    }
+    const next = checks[this.earlyCheck] || 0
+    this.openingTimer = setTimeout(() => this.tick(), Math.min((ms - 1) % 1000 + 1, ms - next))
+  },
+  async checkOpening(automatic = false, early = false) {
+    const id = ++this.version
+    this.setData({ loading: true })
+    try {
+      const items = rounds(await request('xsxk/xklc_list?a=1&b=2'))
+      if (id !== this.version || this.identity !== owner()) return
+      const { open, next } = openingPlan(items, Date.now())
+      const candidate = open || (early && next && schoolTime(next.start) === this.openingAt ? next : null)
+      if (candidate && candidate.id) {
+        const html = await request(candidate.entry || 'xsxk/xsxk_index?jx0502zbid=' + encodeURIComponent(candidate.id))
+        if (id !== this.version || this.identity !== owner()) return
+        if (!/当前未开放选课|选课操作失败/.test(clean(html))) {
+          clearTimeout(this.openingTimer)
+          this.openingAt = 0
+          await this.enter(candidate)
+          return
+        }
+      }
+      if (early) return
+      if (next) {
+        this.openingAt = schoolTime(next.start)
+        this.earlyCheck = this.retries = 0
+        this.setData({ waitingFor: next.name + ' · ' + next.start })
+      } else this.retryOpening(automatic)
+    } catch (e) {
+      if (id !== this.version) return
+      const message = (e as Error).message
+      if (/登录|WebVPN|切换/.test(message)) return this.fail(e)
+      if (early) return
+      if (!automatic || this.retries >= 3) return this.fail(e)
+      this.retryOpening(true)
+    } finally {
+      if (id === this.version) {
+        this.setData({ loading: false })
+        if (!early && this.openingAt) this.tick()
+      }
+    }
+  },
+  retryOpening(automatic: boolean) {
+    const fast = automatic && (this.data.waitingFor || this.retries > 0) && this.retries < 3
+    const delay = fast ? 1000 * (1 << this.retries++) : 15000
+    if (!fast) this.retries = 0
+    this.openingAt = Date.now() + delay
+    this.setData({ waitingFor: '' })
+  },
   fail(e: unknown) {
+    clearTimeout(this.openingTimer)
+    this.openingAt = 0
     const error = (e as Error).message
     this.setData({ error, loading: false, login: error.includes('登录') })
-  },
-  chooseRound(e: Tap) {
-    const round = this.data.rounds[+e.currentTarget.dataset.i]
-    if (round.id) this.enter(round)
   },
   async enter(round: Round) {
     const id = ++this.version
     this.setData({ loading: true, error: '' })
     try {
-      if (!demo()) {
-        const html = await request(round.entry || 'xsxk/xsxk_index?jx0502zbid=' + encodeURIComponent(round.id))
-        if (id !== this.version) return
-        if (/当前未开放选课|选课操作失败/.test(html)) throw Error(clean(html).slice(0, 120))
-      }
       this.storage = this.identity + ':' + round.term + ':' + round.id
       this.favoriteKey = this.identity + ':' + round.term
       this.history = archivedFavorites(this.identity, this.favoriteKey)
@@ -408,6 +478,7 @@ Page({
   },
   async load(append = false, pulling = false) {
     if (!this.data.round || this.data.busy) return
+    if (!this.saved && schoolTime(this.data.round.end) <= Date.now()) return this.start()
     clearTimeout(this.searchTimer)
     const id = ++this.version,
       { current, category, word, filters } = this.data,

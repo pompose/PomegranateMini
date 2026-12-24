@@ -24,14 +24,15 @@
  <view wx:if="{{error}}" class="statusText bodyMedium">{{error}}<text wx:if="{{login}}" bindtap="login" style="color:{{primaryText}}">　登录</text></view>
  <scroll-view wx:if="{{result}}" enhanced bounces="{{false}}" show-scrollbar="{{false}}" scroll-y class="batchReport bodyMedium"><text selectable>{{result}}</text></scroll-view>
  <scroll-view show-scrollbar="{{false}}" wx:if="{{!round}}" type="list" scroll-y class="grow" enhanced bounces="{{false}}">
-  <view wx:if="{{!round}}" class="roundStack">
-   <view mark:ink="recordCard:16" class="surface recordCard" wx:for="{{rounds}}" wx:key="index" data-i="{{index}}" bindtap="chooseRound">
-    <view class="heading">{{item.name}}</view><text class="muted bodyMedium">{{item.start}} 至 {{item.end}}</text>
-   </view>
-   <view class="empty" wx:if="{{!loading&&!error&&!rounds.length}}">暂无开放的选课批次</view>
+  <view class="roundStack" wx:if="{{!error}}">
+   <block wx:if="{{countdown&&countdown!=='00:00:00'}}">
+    <view class="heading">{{waitingFor?'距离选课开放':'暂无开放的选课批次'}}</view>
+    <view class="openingClock" style="color:{{primaryText}}">{{countdown}}</view>
+    <view class="muted bodyMedium">{{waitingFor||'倒计时结束后自动刷新'}}</view>
+    <view class="bodyMedium">保持此页打开，开放后将自动进入选课系统。</view>
+   </block>
+   <view wx:else class="center statusText"><pom-loading size="{{24}}" color="{{primaryText}}"/>　正在检查选课入口</view>
   </view>
-  <view wx:if="{{loading}}" class="center statusText"><pom-loading size="{{24}}" color="{{primaryText}}"/></view>
-  <template wx:if="{{rounds.length}}" is="listInset" data="{{bottom}}"/>
  </scroll-view>
  <swiper wx:else class="grow" style="width:100%" current="{{current}}" duration="{{260}}" disable-touch="{{!!(pullMoving||pullRunning||pulling||prompt||focusedInput||busy||batch||sheet||login)}}" bindchange="pagerChanged" bindtouchstart="pagerDown" bindtouchmove="pagerMove" bindtouchend="pagerUp" bindtouchcancel="pagerUp" bindtransition="pagerTransition" bindanimationfinish="pagerSettled">
   <swiper-item catchtouchmove="{{pullMoving||pullRunning?'blockSwipe':''}}" wx:for="{{tabs}}" wx:for-item="tabTitle" wx:for-index="pane" wx:key="*this">
